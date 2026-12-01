@@ -75,11 +75,14 @@ export default function GamePage() {
   async function handlePost(form: FormData) {
     if (!gameId) throw new Error('A game ID is required to post a comment.');
 
-    await postGameComment(
+    const flagged = await postGameComment(
       gameId,
       String(form.get('author')),
       String(form.get('body')),
     );
+    if (flagged) {
+      alert('Comment was sent to moderator for review.');
+    }
     setComments(await getGameComments(gameId));
   }
 
