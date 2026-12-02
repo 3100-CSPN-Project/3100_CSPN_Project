@@ -6,11 +6,18 @@ import {
   LiveGamePreview,
 } from '../lib/mlbPreviews';
 
-function parseGameCards(gamePreviews: Preview[]) {
+export function parseGameCards(gamePreviews: Preview[]) {
+  if (gamePreviews.length == 0) {
+    return {
+      previewType: undefined,
+      previewData: [],
+    };
+  }
   if (gamePreviews[0].status_abstract == 'In Progress') {
     const previews = gamePreviews as LiveGamePreview[];
     const previewCards = previews.map((game) => (
       <GameCard
+        key={game.game_pk}
         game_id={game.game_pk}
         status={game.status_abstract}
         home_team={game.home_team.team_name}
@@ -27,6 +34,7 @@ function parseGameCards(gamePreviews: Preview[]) {
     const previews = gamePreviews as UpcomingGamePreview[];
     const previewCards = previews.map((game) => (
       <GameCard
+        key={game.game_pk}
         game_id={game.game_pk}
         status={game.status_abstract}
         home_team={game.home_team.team_name}
@@ -42,6 +50,7 @@ function parseGameCards(gamePreviews: Preview[]) {
     const previews = gamePreviews as PastGamePreview[];
     const previewCards = previews.map((game) => (
       <GameCard
+        key={game.game_pk}
         game_id={game.game_pk}
         status={game.status_abstract}
         home_team={game.home_team.team_name}
