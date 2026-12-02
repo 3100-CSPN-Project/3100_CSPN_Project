@@ -41,10 +41,12 @@ export async function getProfileFavorites(): Promise<ProfileFavorites | null> {
     supabase
       .from('user_favorite_teams')
       .select('team_id')
+      .eq('user_id', user.id)
       .order('created_at', { ascending: true }),
     supabase
       .from('user_favorite_players')
       .select('player_id')
+      .eq('user_id', user.id)
       .order('created_at', { ascending: true }),
   ]);
 
@@ -136,6 +138,7 @@ export async function getFavoriteState(
     const { data, error } = await supabase
       .from('user_favorite_teams')
       .select('team_id')
+      .eq('user_id', user.id)
       .eq('team_id', itemId)
       .maybeSingle();
     if (error) {
@@ -147,6 +150,7 @@ export async function getFavoriteState(
   const { data, error } = await supabase
     .from('user_favorite_players')
     .select('player_id')
+    .eq('user_id', user.id)
     .eq('player_id', itemId)
     .maybeSingle();
   if (error) {
