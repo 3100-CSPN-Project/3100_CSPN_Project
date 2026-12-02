@@ -11,9 +11,54 @@ ESLint for code quality https://eslint.org/docs/latest/use/
 
 ## Setup
 
-Run npm install, then before pushing,
-npm run lint
-npm run format
+Use Node.js 24, matching CI. Run `npm ci`, then run `npm run lint` and
+`npm test` before pushing.
+
+## Custom CSPN auth demo
+
+Set `VITE_CSPN_AUTH=true` locally to test CSPN's username/password accounts.
+With the flag unset, the app uses the existing Supabase accounts, favorites,
+and settings. Demo accounts have a separate profile backed by `/api/me`.
+The Express routes in `server/backend.js` call the three functions from
+`server/auth.js`:
+
+| Request            | What it does                                                                                                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/signup` | Accepts `{ username, pwd }`, creates a bcrypt salt and password hash, inserts the username and hash into SQLite, and returns a JWT with status `201`. Duplicate usernames return `409`. |
+| `POST /api/login`  | Looks up the stored hash and calls `bcrypt.compare`. Returns a signed JWT with `200` or rejects incorrect credentials with `401`.                                                       |
+| `GET /api/me`      | Uses `authenticateUser` to verify the `Authorization: Bearer <token>` header. Returns the account ID and username, or `401` if authentication fails.                                    |
+
+The browser keeps the JWT in `sessionStorage` for the current tab and sends it
+when loading Profile. The server signs tokens with `TOKEN_SECRET` and expires
+them after one hour. Log out clears the browser's token. The local database
+`.auth-data/users.sqlite` is created on first launch and keeps accounts across
+server restarts. Create a new username and password for the demo.
+
+### Run locally
+
+1. Keep your existing `VITE_SUPABASE_*` values in `.env` for sports data.
+   Generate a signing secret with this command:
+
+   ```sh
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
+   Add `VITE_CSPN_AUTH=true` and `TOKEN_SECRET=<paste the generated value here>`
+   to `.env` on separate lines. Keep the secret and SQLite database out of Git.
+   Use the same secret across restarts.
+
+2. Run `npm run dev:api` in one terminal and `npm run dev` in another. Vite
+   forwards `/api` requests to the backend at `127.0.0.1:3001` by default.
+3. Open `/auth` on the Vite URL and choose **Sign Up**. Use a username of
+   3–32 letters, digits, dots, underscores, or hyphens and a password of at
+   least 8 characters. Signup signs you in and opens Profile. Log out and test
+   signing back in. `npm run test:auth` runs the API tests.
+
+For a built demo, run `npm run build` with the flag set, then `npm start` to
+serve both the app and API. The Azure Static Web Apps workflow leaves the
+flag unset and serves the existing account flow. Turning on custom auth for
+the live app requires hosting the Node backend and moving the existing
+favorites and settings to the new account system.
 
 ## Supabase
 
