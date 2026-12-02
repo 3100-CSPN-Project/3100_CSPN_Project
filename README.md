@@ -186,6 +186,13 @@ query. It joins `mlb_players.player_id` to
 `mlb_game_player_stats.player_id`, so the player name is never copied into
 each stats row.
 
+## User favorites
+
+Apply `supabase/migrations/20261202000000_create_user_favorites.sql` after
+the MLB tables have been created. It adds private, account-scoped favorites
+for teams and players. Signed-in users can save or remove items from their
+detail pages; the Profile page lists their saved teams and players.
+
 ## For IDE setup:
 
 Install Prettier https://prettier.io/docs/install and ESLint https://eslint.org/docs/latest/use/getting-started

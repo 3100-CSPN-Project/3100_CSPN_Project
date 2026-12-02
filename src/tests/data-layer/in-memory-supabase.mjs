@@ -6,6 +6,7 @@ const MIGRATIONS = [
   '20261019000000_add_image_columns.sql',
   '20261027000000_add_player_search.sql',
   '20261101000000_create_game_comments.sql',
+  '20261201000000_add_comment_moderation.sql',
 ].map(
   (filename) =>
     new URL(`../../../supabase/migrations/${filename}`, import.meta.url),

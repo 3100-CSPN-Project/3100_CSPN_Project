@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import FavoriteButton from '../components/FavoriteButton';
 import { getMlbNextGameForTeam, type MlbNextGame } from '../lib/mlbGames.js';
 import { transformedImageUrl } from '../lib/mlbImages.js';
 import {
@@ -299,7 +300,7 @@ export default function PlayerPage() {
           </h1>
           <p>{player.primaryPosition ?? 'Position unavailable'}</p>
           <p>{handDetails || 'Batting and throwing information unavailable'}</p>
-          <button type="button">Follow</button>
+          <FavoriteButton kind="player" itemId={player.playerId} />
         </div>
         <div
           className={`headline-stats${

@@ -183,7 +183,13 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
       body: 'Nice hit!',
     });
     expectMockOperation(backend, 'game_comments', 'insert', [
-      { game_pk: '1001', author: 'Alex', body: 'Nice hit!' },
+      {
+        game_pk: '1001',
+        author: 'Alex',
+        body: 'Nice hit!',
+        sentiment_score: 3,
+        flagged: false,
+      },
     ]);
   });
 

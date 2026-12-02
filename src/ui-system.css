@@ -1011,3 +1011,119 @@ body,
     transition-duration: 0.01ms !important;
   }
 }
+
+.favorite-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.55rem;
+}
+
+.favorite-control .favorite-button {
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ui-accent);
+  border-radius: 0.5rem;
+  background: var(--ui-accent);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.favorite-control .favorite-button[aria-pressed='true'] {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+}
+
+.favorite-control .favorite-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.favorite-sign-in {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  font-weight: 700;
+}
+
+.favorite-error {
+  color: #9f1d2e;
+  font-size: 0.9rem;
+}
+
+.profile-list {
+  margin: 0;
+  list-style: none;
+}
+
+.profile-list > li {
+  min-width: 0;
+}
+
+.profile-list-link {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 0.8rem;
+  color: var(--ui-ink) !important;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+}
+
+.profile-list-link img {
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+}
+
+.profile-list-link small {
+  margin-left: auto;
+  color: var(--ui-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.profile-empty-state,
+.profile-signed-out {
+  padding: 1.25rem;
+  color: var(--ui-muted);
+}
+
+.profile-empty-state p,
+.profile-signed-out p {
+  margin: 0 0 0.75rem;
+}
+
+.profile-signed-out {
+  align-self: start;
+  max-width: 35rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+
+.profile-signed-out h2 {
+  margin: 0 0 0.75rem;
+}
+
+.profile-auth-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.app-main .profile-auth-link {
+  color: var(--ui-ink);
+}
+
+.profile-error {
+  margin: 0 0 1rem;
+}

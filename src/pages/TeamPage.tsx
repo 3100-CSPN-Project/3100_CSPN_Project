@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import FavoriteButton from '../components/FavoriteButton';
 import {
   getMlbTeamPageData,
   type MlbTeamPageData,
@@ -230,6 +231,7 @@ export default function TeamPage() {
               <p className="team-season-label">{teamData.season} season</p>
               <h1>{teamData.team.name}</h1>
               <span className="team-record-caption">Regular season record</span>
+              <FavoriteButton kind="team" itemId={teamData.team.teamId} />
             </div>
           </div>
           <div

@@ -1,18 +1,24 @@
-// Edits and returns form for username change.
 export default function SettingsOverlay({
   username,
+  isSaving,
   onClose,
   onSave,
 }: {
   username: string;
+  isSaving: boolean;
   onClose: () => void;
-  onSave: (username: string) => void;
+  onSave: (username: string) => Promise<void>;
 }) {
   return (
     <div className="settings-backdrop">
       <form
         className="settings-form"
-        action={(form) => onSave(String(form.get('username')))}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void onSave(
+            String(new FormData(event.currentTarget).get('username')),
+          );
+        }}
       >
         <h2 className="settings-title">Settings</h2>
 
@@ -22,10 +28,12 @@ export default function SettingsOverlay({
         </label>
 
         <div className="settings-actions">
-          <button type="button" onClick={onClose}>
+          <button type="button" onClick={onClose} disabled={isSaving}>
             cancel
           </button>
-          <button type="submit">save</button>
+          <button type="submit" disabled={isSaving}>
+            {isSaving ? 'saving…' : 'save'}
+          </button>
         </div>
       </form>
     </div>
