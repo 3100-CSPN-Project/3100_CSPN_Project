@@ -1,0 +1,1013 @@
+:root {
+  color-scheme: light;
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  color: #17212b;
+  background: #f3f5f8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  --ui-ink: #17212b;
+  --ui-muted: #65717e;
+  --ui-border: #dce2e8;
+  --ui-surface: #fff;
+  --ui-subtle: #f7f8fa;
+  --ui-canvas: #f3f5f8;
+  --ui-accent: #c8102e;
+  --ui-accent-hover: #a90d27;
+  --ui-radius: 0.75rem;
+  --ui-shadow: 0 0.25rem 1rem rgb(23 33 43 / 6%);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body,
+.app-shell {
+  background: var(--ui-canvas);
+  color: var(--ui-ink);
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.site-header {
+  position: relative;
+  z-index: 1;
+  gap: 1.5rem;
+  padding: 0.75rem clamp(1rem, 4vw, 3rem);
+  border: 0;
+  border-bottom: 4px solid var(--ui-accent);
+  background: #111a24;
+  color: #fff;
+}
+
+.site-logo {
+  border-radius: 0.35rem;
+}
+
+.site-logo img {
+  width: 6.25rem;
+  max-height: 3.25rem;
+  object-fit: contain;
+}
+
+.app-nav {
+  gap: 0.35rem;
+  padding: 0;
+}
+
+.app-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.5rem;
+  color: #e4e9ef;
+  font-size: 0.92rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.app-nav a:hover {
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+}
+
+.app-nav a.active {
+  background: var(--ui-accent);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.app-main {
+  width: min(100%, 92rem);
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  color: var(--ui-ink);
+}
+
+.app-main h1 {
+  margin: 0 0 1.25rem;
+  color: var(--ui-ink);
+  font-size: clamp(1.7rem, 3vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+.app-main h2,
+.app-main h3 {
+  color: var(--ui-ink);
+}
+
+.app-main a {
+  color: var(--ui-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.app-main a:hover {
+  color: var(--ui-accent-hover);
+}
+
+.app-main a:focus-visible,
+.app-main button:focus-visible,
+.app-main input:focus-visible,
+.app-main select:focus-visible,
+.site-header a:focus-visible {
+  outline: 3px solid #1971c2;
+  outline-offset: 3px;
+}
+
+.app-main button,
+.settings-actions button,
+.chat-form button,
+.game-detail-chat-form button,
+.auth-submit {
+  border: 1px solid var(--ui-accent);
+  border-radius: 0.5rem;
+  background: var(--ui-accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.app-main button:hover,
+.settings-actions button:hover,
+.chat-form button:hover,
+.game-detail-chat-form button:hover,
+.auth-submit:hover {
+  border-color: var(--ui-accent-hover);
+  background: var(--ui-accent-hover);
+}
+
+.app-main button:active,
+.settings-actions button:active,
+.chat-form button:active,
+.game-detail-chat-form button:active,
+.auth-submit:active {
+  transform: translateY(1px);
+}
+
+.app-main input,
+.app-main select,
+.settings-field input {
+  min-height: 2.65rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #c5cdd6;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--ui-ink);
+  font: inherit;
+}
+
+.app-main input::placeholder {
+  color: #87919d;
+}
+
+.home-page h1 {
+  margin-bottom: 1.5rem;
+}
+
+.league-row {
+  margin-bottom: 1.75rem;
+}
+
+.league-row h2 {
+  margin: 0 0 0.75rem;
+  color: var(--ui-ink);
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 0.85rem;
+}
+
+.game-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: auto;
+  min-width: 0;
+  min-height: 7rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-ink);
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.game-card img {
+  width: clamp(2.75rem, 5vw, 4rem);
+  height: clamp(2.75rem, 5vw, 4rem);
+  object-fit: contain;
+}
+
+.game-card p {
+  margin: 0 !important;
+  color: var(--ui-ink);
+  font-size: 0.95rem;
+  font-weight: 750;
+  text-align: center;
+}
+
+.game-card:hover,
+.game-card:focus-visible {
+  border-color: #e4a5b0;
+  box-shadow: 0 0.5rem 1.4rem rgb(23 33 43 / 11%);
+  color: var(--ui-ink);
+  transform: translateY(-2px);
+}
+
+.team-divisions,
+.team-directory-page,
+.player-directory {
+  width: 100%;
+}
+
+.team-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.35rem 0.85rem;
+  width: min(100%, 34rem);
+  margin-bottom: 1.25rem;
+}
+
+.team-search label {
+  grid-column: 1 / -1;
+  color: var(--ui-ink);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.team-search input {
+  width: 100%;
+}
+
+.team-search span {
+  padding-bottom: 0.55rem;
+  color: var(--ui-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.team-search-empty {
+  padding: 1rem;
+  border: 1px dashed var(--ui-border);
+  border-radius: 0.6rem;
+  color: var(--ui-muted);
+  text-align: center;
+}
+
+.team-league > h2 {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+
+.team-division h3 {
+  padding: 0.45rem 0.15rem;
+  border-color: var(--ui-border);
+  color: var(--ui-muted);
+  font-size: 0.9rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.team-directory a,
+.player-directory-list a {
+  min-height: 4rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.65rem;
+  background: var(--ui-surface);
+  box-shadow: 0 1px 3px rgb(23 33 43 / 4%);
+  color: var(--ui-ink);
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.team-directory a:hover,
+.player-directory-list a:hover {
+  border-color: #e4a5b0;
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-accent);
+  transform: translateY(-1px);
+}
+
+.player-directory {
+  max-width: none;
+}
+
+.player-directory > label {
+  color: var(--ui-ink);
+}
+
+.player-directory > input {
+  max-width: 34rem;
+}
+
+.player-directory-list a {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+}
+
+.sports-page {
+  min-height: auto;
+  padding: 0;
+  background: transparent;
+  color: var(--ui-ink);
+}
+
+.team-page {
+  padding: 0;
+}
+
+.team-page-content {
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+}
+
+.team-summary {
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--ui-border);
+  border-left: 4px solid var(--ui-accent);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+
+.team-logo,
+.team-logo-fallback {
+  border-radius: 0.6rem;
+  background: var(--ui-subtle);
+}
+
+.team-record-summary > div {
+  border: 1px solid var(--ui-border);
+  border-radius: 0.6rem;
+  background: var(--ui-subtle);
+}
+
+.team-columns {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.team-section-heading h2 {
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.team-panel,
+.stats-card,
+.trend-card,
+.side-card {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+
+.team-panel {
+  background: var(--ui-surface);
+}
+
+.team-panel > h2,
+.team-panel-heading {
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-subtle);
+  color: var(--ui-ink);
+  font-weight: 750;
+}
+
+.team-depth-list li {
+  border-bottom: 1px solid #edf0f3;
+  background: transparent;
+}
+
+.team-depth-position {
+  border-radius: 0.35rem;
+  background: #eef1f5;
+  color: #46515e;
+  font-weight: 700;
+}
+
+.team-depth-list a,
+.team-leader-card a,
+.team-recent-game {
+  color: var(--ui-ink);
+}
+
+.team-leader-card {
+  border: 1px solid var(--ui-border);
+  border-radius: 0.55rem;
+  background: var(--ui-subtle);
+}
+
+.team-leader-card strong {
+  font-weight: 750;
+}
+
+.team-recent-game {
+  border-radius: 0.5rem;
+  background: var(--ui-subtle);
+}
+
+.team-result {
+  border-radius: 0.4rem;
+}
+
+.team-empty-state,
+.empty-state {
+  color: var(--ui-muted);
+}
+
+.player-page {
+  padding-inline: 0;
+}
+
+.player-overview {
+  align-items: center;
+  margin-top: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+
+.player-icon {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.7rem;
+  background: var(--ui-subtle);
+}
+
+.player-identity h1 {
+  padding: 0;
+  background: transparent;
+  font-size: clamp(1.45rem, 2vw, 1.9rem);
+  font-weight: 800;
+}
+
+.player-identity p {
+  padding: 0;
+  background: transparent;
+  color: var(--ui-muted);
+}
+
+.player-identity button {
+  min-height: 2.5rem;
+  margin-top: 0.45rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ui-accent);
+  border-radius: 0.5rem;
+  background: var(--ui-accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.headline-stats {
+  min-height: 6.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.65rem;
+  background: var(--ui-subtle);
+}
+
+.headline-stats strong {
+  color: var(--ui-muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.headline-stats b {
+  color: var(--ui-ink);
+}
+
+.player-tabs {
+  gap: 0.35rem;
+  padding: 0.35rem;
+  margin: 1.25rem 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.65rem;
+  background: var(--ui-surface);
+  box-shadow: 0 1px 3px rgb(23 33 43 / 4%);
+}
+
+.player-tabs button {
+  min-height: 2.4rem;
+  padding: 0.5rem 0.85rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--ui-muted);
+  font-weight: 650;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.player-tabs button:hover {
+  background: var(--ui-subtle);
+  color: var(--ui-ink);
+}
+
+.player-tabs button.active {
+  background: var(--ui-accent);
+  color: #fff;
+  text-decoration: none;
+}
+
+.player-tab-panel:focus-visible {
+  outline: 3px solid #1971c2;
+  outline-offset: 3px;
+}
+
+.player-grid {
+  gap: 1.25rem;
+}
+
+.stats-card,
+.side-card,
+.trend-card {
+  padding: 1rem;
+}
+
+.stats-card h2,
+.side-card h2,
+.trend-card h2 {
+  margin: 0 0 0.85rem;
+  color: var(--ui-ink);
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.stats-table > div {
+  border-bottom: 1px solid #edf0f3;
+  background: transparent;
+}
+
+.stats-table .table-heading {
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-subtle);
+  color: var(--ui-muted);
+}
+
+.side-card a,
+.side-card p {
+  border-radius: 0.5rem;
+  background: var(--ui-subtle);
+  color: var(--ui-ink);
+}
+
+.side-list a {
+  text-align: left;
+}
+
+.player-data-table th,
+.player-data-table td {
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid #e8edf1;
+}
+
+.player-data-table thead th {
+  background: var(--ui-subtle);
+  color: var(--ui-muted);
+}
+
+.player-data-table tbody tr:hover {
+  background: #fafbfc;
+}
+
+.game-detail {
+  --game-accent: var(--ui-accent);
+  --game-border: var(--ui-border);
+  --game-ink: var(--ui-ink);
+  --game-muted: var(--ui-muted);
+  display: grid;
+  gap: 1.1rem;
+  max-width: none;
+}
+
+.game-detail-scoreboard {
+  border: 1px solid #243246;
+  border-bottom: 4px solid var(--ui-accent);
+  border-radius: var(--ui-radius);
+  background:
+    radial-gradient(ellipse at 50% 0, rgb(200 16 46 / 22%), transparent 60%),
+    #111a24;
+  box-shadow: var(--ui-shadow);
+}
+
+.game-detail-panel {
+  margin-top: 0;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border-color: var(--ui-border);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow);
+}
+
+.game-detail-table thead th {
+  background: var(--ui-subtle);
+}
+
+.game-detail-table tbody tr:hover {
+  background: #fafbfc;
+}
+
+.game-detail-chat .textBox {
+  border: 1px solid var(--ui-border);
+  background: var(--ui-subtle);
+}
+
+.game-detail-chat-form input {
+  min-height: 2.7rem;
+  border-color: #c5cdd6;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.game-detail-chat-form button {
+  min-height: 2.7rem;
+  padding: 0.55rem 1rem;
+}
+
+.profile-page {
+  min-height: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+
+.profile-shell {
+  min-height: auto;
+  border-radius: inherit;
+  background: var(--ui-surface);
+}
+
+.profile-header {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+  background: #111a24;
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.profile-inner-shell {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.profile-sidebar {
+  width: min(20rem, 100%);
+  padding: 1.5rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-subtle);
+}
+
+.profile-avatar {
+  width: 9rem;
+  height: 9rem;
+  border: 4px solid var(--ui-surface);
+  background: #e5e9ef;
+  box-shadow: 0 0 0 1px var(--ui-border);
+}
+
+.profile-name {
+  margin-top: 1rem;
+  font-size: 1.35rem;
+  font-weight: 750;
+}
+
+.profile-action {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.5rem;
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.profile-panels {
+  gap: 1rem;
+  min-height: auto;
+}
+
+.profile-panel {
+  min-height: 18rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+}
+
+.profile-panel-header {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-subtle);
+  color: var(--ui-ink);
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.profile-list {
+  gap: 0.5rem;
+}
+
+.profile-list-item {
+  min-height: 3.5rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.5rem;
+  background: var(--ui-subtle);
+  box-shadow: none;
+  font-size: 1rem;
+}
+
+.auth-page {
+  min-height: calc(100vh - 8rem);
+  padding: 1rem;
+  border-radius: var(--ui-radius);
+  background: transparent;
+}
+
+.auth-card {
+  gap: 0.35rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-ink);
+}
+
+.auth-logo-image {
+  max-width: min(100%, 15rem);
+  padding: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+}
+
+.auth-field {
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+  color: var(--ui-ink);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.auth-field input {
+  height: auto;
+  min-height: 2.75rem;
+  border: 1px solid #c5cdd6;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--ui-ink);
+  font: inherit;
+}
+
+.password-toggle {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ui-muted);
+}
+
+.password-toggle:hover {
+  border: 0;
+  background: transparent;
+  color: var(--ui-ink);
+}
+
+.auth-submit {
+  min-height: 2.75rem;
+  padding: 0.6rem 1.5rem;
+  font-size: 1rem;
+}
+
+.settings-backdrop {
+  z-index: 10;
+  background: rgb(17 26 36 / 55%);
+  backdrop-filter: blur(2px);
+}
+
+.settings-form {
+  width: min(28rem, 100%);
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: 0 1rem 3rem rgb(17 26 36 / 20%);
+  color: var(--ui-ink);
+}
+
+.settings-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.settings-field {
+  gap: 0.45rem;
+  font-weight: 650;
+}
+
+.settings-field input {
+  width: 100%;
+}
+
+.settings-actions button {
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+}
+
+.settings-actions button:first-child {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+}
+
+.settings-actions button:first-child:hover {
+  background: var(--ui-subtle);
+}
+
+.game-list-page {
+  max-width: 54rem;
+}
+
+.game-list-page ul {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+  color: var(--ui-muted);
+}
+
+.game-list-page > a {
+  display: inline-flex;
+  margin: 0.35rem 0.5rem 0.35rem 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.55rem;
+  background: var(--ui-surface);
+  box-shadow: 0 1px 3px rgb(23 33 43 / 4%);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.app-main [role='alert'] {
+  padding: 0.8rem 1rem;
+  border: 1px solid #f0c4ca;
+  border-radius: 0.55rem;
+  background: #fff3f4;
+  color: #9f1d2e;
+}
+
+@media (max-width: 900px) {
+  .player-overview {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .headline-stats {
+    grid-column: 1 / -1;
+  }
+
+  .profile-sidebar {
+    width: 100%;
+  }
+
+  .profile-panels {
+    width: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .site-header {
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .app-nav {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 0.2rem;
+  }
+
+  .app-nav a {
+    min-height: 2.25rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.85rem;
+  }
+
+  .team-columns,
+  .player-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .team-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .team-record-summary {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .team-record-summary > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .player-overview {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .headline-stats {
+    width: 100%;
+    grid-column: auto;
+  }
+
+  .profile-content,
+  .profile-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .profile-panels {
+    max-width: none;
+  }
+
+  .profile-avatar {
+    width: 7rem;
+    height: 7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
