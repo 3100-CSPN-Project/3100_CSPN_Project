@@ -7,6 +7,8 @@ import {
 } from '../lib/favorites.js';
 import { transformedImageUrl } from '../lib/mlbImages.js';
 import { getSupabaseClient } from '../lib/supabase.js';
+import { customAuthEnabled } from '../lib/auth.js';
+import CspnProfilePage from './CspnProfilePage';
 
 function defaultUsername(profile: ProfileFavorites): string {
   const metadataUsername = profile.user.user_metadata.username;
@@ -18,6 +20,10 @@ function defaultUsername(profile: ProfileFavorites): string {
 }
 
 export default function ProfilePage() {
+  return customAuthEnabled ? <CspnProfilePage /> : <SupabaseProfilePage />;
+}
+
+function SupabaseProfilePage() {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<ProfileFavorites | null>();
   const [username, setUsername] = useState('');

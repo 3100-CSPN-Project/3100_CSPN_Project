@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { customAuthEnabled } from './auth.js';
 
 export interface SupabaseConfig {
   url: string;
@@ -70,7 +71,16 @@ export function createSupabaseClient(
     );
   }
 
-  return createClient(url, publishableKey);
+  if (!customAuthEnabled) return createClient(url, publishableKey);
+
+  // Keep the demo's CSPN account separate from any saved Supabase session.
+  return createClient(url, publishableKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
 }
 
 let client: SupabaseClient | undefined;

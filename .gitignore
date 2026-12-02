@@ -11,6 +11,9 @@ coverage/
 .env
 .env.*
 
+# Local auth database
+/.auth-data/
+
 # Logs
 npm-debug.log*
 *.log

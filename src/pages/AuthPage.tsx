@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.svg';
+import {
+  customAuthEnabled,
+  submitCredentials,
+  type AuthMode,
+} from '../lib/auth';
 import { getSupabaseClient } from '../lib/supabase';
-
-type AuthMode = 'login' | 'signup';
 
 export default function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<AuthMode>('login');
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -22,11 +25,17 @@ export default function AuthPage() {
     setIsSubmitting(true);
 
     try {
+      if (customAuthEnabled) {
+        await submitCredentials(mode, identifier.trim(), password);
+        navigate('/profile', { replace: true });
+        return;
+      }
+
       const supabase = getSupabaseClient();
 
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: identifier.trim(),
           password,
         });
 
@@ -36,7 +45,7 @@ export default function AuthPage() {
       }
 
       const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: identifier.trim(),
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth`,
@@ -87,13 +96,13 @@ export default function AuthPage() {
         )}
 
         <label className="auth-field">
-          Email:
+          {customAuthEnabled ? 'Username:' : 'Email:'}
           <input
-            name="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            autoComplete="email"
+            name={customAuthEnabled ? 'username' : 'email'}
+            type={customAuthEnabled ? 'text' : 'email'}
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            autoComplete={customAuthEnabled ? 'username' : 'email'}
             required
           />
         </label>
@@ -107,7 +116,7 @@ export default function AuthPage() {
               onChange={(event) => setPassword(event.target.value)}
               type={showPassword ? 'text' : 'password'}
               autoComplete={isSigningUp ? 'new-password' : 'current-password'}
-              minLength={6}
+              minLength={customAuthEnabled ? (isSigningUp ? 8 : undefined) : 6}
               required
             />
             <button
