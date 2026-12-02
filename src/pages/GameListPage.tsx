@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 export default function GameListPage() {
   return (
-    <section>
+    <section className="game-list-page">
       <h1>Games</h1>
       <p>A page to showcase the following.</p>
       <ul>
