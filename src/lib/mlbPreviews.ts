@@ -105,3 +105,7 @@ export interface LiveGamePreview extends GamePreview {
 }
 
 export type Preview = UpcomingGamePreview | PastGamePreview | LiveGamePreview;
+
+export type LiveGamePreviews = Array<LiveGamePreview>;
+export type PastGamePreviews = Array<PastGamePreview>;
+export type UpcomingGamePreviews = Array<UpcomingGamePreview>;

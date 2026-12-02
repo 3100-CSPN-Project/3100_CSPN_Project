@@ -1,8 +1,6 @@
 import { test, beforeEach, afterEach, beforeAll, expect } from '@jest/globals';
 import { Preview } from '../../lib/mlbPreviews';
-import GamePreviewRow, {
-  parseGameCards,
-} from '../../components/GamePreviewRow';
+import GamePreviewRow from '../../components/GamePreviewRow';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -73,5 +71,5 @@ test('Upcoming games are properly rendered into a Row', () => {
   expect(screen.getByText('Upcoming Games')).toBeInTheDocument();
 
   const links = screen.getAllByRole('link');
-  expect(links).toHaveLength(3)
+  expect(links).toHaveLength(3);
 });
