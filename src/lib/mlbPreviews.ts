@@ -77,19 +77,9 @@ export async function getLiveGamePreviews() {
     >();
 }
 
-export type UpcomingGamePreviews = Array<{
-  status_abstract: string;
-  official_date: string;
-  home_team: {
-    team_name: string;
-  };
-  away_team: {
-    team_name: string;
-  };
-  game_pk: number;
-}>;
+//todo: make a base type that all previews can extend from
 
-export type PastGamePreviews = Array<{
+export interface GamePreview {
   game_pk: number;
   status_abstract: string;
   official_date: string;
@@ -99,21 +89,23 @@ export type PastGamePreviews = Array<{
   away_team: {
     team_name: string;
   };
+}
+
+export interface UpcomingGamePreview extends GamePreview {}
+
+export interface PastGamePreview extends GamePreview {
   home_score: number;
   away_score: number;
-}>;
+}
 
-export type LiveGamePreviews = Array<{
-  game_pk: number;
-  status_abstract: string;
-  official_date: string;
-  home_team: {
-    team_name: string;
-  };
+export interface LiveGamePreview extends GamePreview {
   home_score: number;
-  away_team: {
-    team_name: string;
-  };
   away_score: number;
   linescore: any;
-}>;
+}
+
+export type Preview = UpcomingGamePreview | PastGamePreview | LiveGamePreview;
+
+export type LiveGamePreviews = Array<LiveGamePreview>;
+export type PastGamePreviews = Array<PastGamePreview>;
+export type UpcomingGamePreviews = Array<UpcomingGamePreview>;

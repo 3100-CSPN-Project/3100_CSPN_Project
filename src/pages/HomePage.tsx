@@ -1,95 +1,25 @@
 /**The Home Page of CSPN, displaying live, upcoming, and previous MLB games
  * in three separate rows. Game cards are direct links to that game's respective
  * part of the site.**/
-import { getSupabaseClient } from '../lib/supabase';
-import { SupabaseClient } from '@supabase/supabase-js';
-import { PostgrestError, QueryData } from '@supabase/supabase-js';
+import { PostgrestError } from '@supabase/supabase-js';
 import { JSX, useEffect, useState } from 'react';
-import GameCard from '../components/GameCard';
+import GamePreviewRow from '../components/GamePreviewRow';
 import {
   getUpcomingGamePreviews,
   getPastGamePreviews,
   getLiveGamePreviews,
-  LiveGamePreviews,
-  PastGamePreviews,
-  UpcomingGamePreviews,
+  LiveGamePreview,
+  PastGamePreview,
+  UpcomingGamePreview,
 } from '../lib/mlbPreviews';
-
-export function formatUpcomingGames(
-  upcomingGames: UpcomingGamePreviews,
-): JSX.Element {
-  if (upcomingGames.length > 0) {
-    const upcomingGamesRender: JSX.Element[] = upcomingGames.map((game) => (
-      <GameCard
-        game_id={game.game_pk}
-        status={game.status_abstract}
-        home_team={game.home_team.team_name}
-        time={`${game.official_date}`}
-        away_team={game.away_team.team_name}
-      />
-    ));
-    return (
-      <section className="league-row">
-        <h2>Upcoming Games</h2>
-        <div className="game-grid">{upcomingGamesRender}</div>
-      </section>
-    );
-  } else {
-    return <section></section>;
-  }
-}
-
-export function formatLiveGames(liveGames: LiveGamePreviews): JSX.Element {
-  if (liveGames.length > 0) {
-    const liveGamesRender: JSX.Element[] = liveGames.map((game) => (
-      <GameCard
-        game_id={game.game_pk}
-        status={game.status_abstract}
-        home_team={game.home_team.team_name}
-        score={`${game.home_score} - ${game.away_score}`}
-        interval={`${game.linescore.inningState.toUpperCase()} ${game.linescore.currentInningOrdinal.toUpperCase()}`}
-        away_team={game.away_team.team_name}
-      />
-    ));
-    return (
-      <section className="league-row">
-        <h2>Live Games</h2>
-        <div className="game-grid">{liveGamesRender}</div>
-      </section>
-    );
-  } else {
-    return <section></section>;
-  }
-}
-
-export function formatPastGames(pastGames: PastGamePreviews): JSX.Element {
-  if (pastGames.length > 0) {
-    const pastGamesRender: JSX.Element[] = pastGames.map((game) => (
-      <GameCard
-        game_id={game.game_pk}
-        status={game.status_abstract}
-        home_team={game.home_team.team_name}
-        score={`${game.home_score} - ${game.away_score}`}
-        away_team={game.away_team.team_name}
-      />
-    ));
-    return (
-      <section className="league-row">
-        <h2>Previous Games</h2>
-        <div className="game-grid">{pastGamesRender}</div>
-      </section>
-    );
-  } else {
-    return <section></section>;
-  }
-}
 
 export default function HomePage() {
   //set the state variables for game data and query errors.
-  const [upcomingGames, setUpcomingGames] =
-    useState<UpcomingGamePreviews | null>(null);
-  const [pastGames, setPastGames] = useState<PastGamePreviews | null>(null);
-  const [liveGames, setLiveGames] = useState<LiveGamePreviews | null>(null);
+  const [upcomingGames, setUpcomingGames] = useState<
+    UpcomingGamePreview[] | null
+  >(null);
+  const [pastGames, setPastGames] = useState<PastGamePreview[] | null>(null);
+  const [liveGames, setLiveGames] = useState<LiveGamePreview[] | null>(null);
 
   const [upcomingError, setUpcomingError] = useState<PostgrestError | null>(
     null,
@@ -149,15 +79,15 @@ export default function HomePage() {
   //If the game data has been successfully returned, build the HTML sections.
   //The section will be empty if there is no data to use.
   if (upcomingGames) {
-    upcomingSection = formatUpcomingGames(upcomingGames);
+    upcomingSection = <GamePreviewRow previews={upcomingGames} />;
   }
 
   if (liveGames) {
-    liveSection = formatLiveGames(liveGames);
+    liveSection = <GamePreviewRow previews={liveGames} />;
   }
 
   if (pastGames) {
-    pastSection = formatPastGames(pastGames);
+    pastSection = <GamePreviewRow previews={pastGames} />;
   }
 
   if (upcomingGames && pastGames && liveGames) {
