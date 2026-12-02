@@ -124,7 +124,6 @@ export default function TeamListPage() {
               (team) => team.leagueId === league.leagueId,
             );
             if (leagueTeams.length === 0) return null;
-
             return (
               <section className="team-league" key={league.leagueId}>
                 <h2>{league.label}</h2>

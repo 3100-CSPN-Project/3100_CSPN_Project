@@ -1,6 +1,10 @@
 # 3100_CSPN_Project
 
-#Styles to follow:
+## Live app hosted at:
+
+https://red-coast-0e350f51e.3.azurestaticapps.net
+
+## Styles to follow:
 
 Prettier for formatting https://prettier.io/docs/configuration
 ESLint for code quality https://eslint.org/docs/latest/use/
@@ -38,6 +42,14 @@ const { data, error } = await supabase.from('your_table').select('*');
 Run `npm run typecheck` to verify the TypeScript connection layer. Do not put a
 Supabase secret/service-role key in client-facing code; add a separate
 server-only client if privileged operations are needed.
+
+## Data-layer test timing
+
+Run `npm run test:data:compare` to compare the shared in-memory and Jest mock
+suites. The latest run took **1,991.17 ms** with PGlite and **23.32 ms** with
+Jest mocks (about **85× faster** for mocks). The timing includes PGlite startup,
+migrations, fixture resets, and contract tests; it excludes the TypeScript build
+and Jest startup.
 
 ## MLB 2026 importer
 
