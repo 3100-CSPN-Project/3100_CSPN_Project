@@ -51,6 +51,7 @@
     "@types/node": "^26.6.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/sentiment": "^5.0.4",
     "@vitejs/plugin-react": "^6.1.1",
     "babel-jest": "^30.5.2",
     "cross-env": "^10.1.0",
@@ -68,6 +69,7 @@
     "cloudinary": "^2.11.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-router-dom": "^7.18.4"
+    "react-router-dom": "^7.18.4",
+    "sentiment": "^5.0.2"
   }
 }
