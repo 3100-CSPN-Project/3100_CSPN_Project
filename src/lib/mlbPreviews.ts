@@ -4,7 +4,7 @@ export async function getUpcomingGamePreviews() {
   return getSupabaseClient()
     .from('mlb_games')
     .select(
-      'game_pk, status_abstract, official_date, home_team:mlb_teams!home_team_id(team_name), away_team:mlb_teams!away_team_id(team_name)',
+      'game_pk, status_abstract, official_date, home_team:mlb_teams!home_team_id(team_id, team_name), away_team:mlb_teams!away_team_id(team_id, team_name)',
     )
     .eq('status_abstract', 'Preview')
     .order('official_date', { ascending: false })
@@ -14,9 +14,11 @@ export async function getUpcomingGamePreviews() {
         status_abstract: string;
         official_date: string;
         home_team: {
+          team_id: number;
           team_name: string;
         };
         away_team: {
+          team_id: number;
           team_name: string;
         };
         game_pk: number;
@@ -28,7 +30,7 @@ export async function getPastGamePreviews() {
   return getSupabaseClient()
     .from('mlb_games')
     .select(
-      'game_pk, status_abstract, official_date, home_team:mlb_teams!home_team_id(team_name), home_score, away_team:mlb_teams!away_team_id(team_name), away_score',
+      'game_pk, status_abstract, official_date, home_team:mlb_teams!home_team_id(team_id, team_name), home_score, away_team:mlb_teams!away_team_id(team_id, team_name), away_score',
     )
     .eq('status_abstract', 'Final')
     .order('official_date', { ascending: false })
@@ -39,9 +41,11 @@ export async function getPastGamePreviews() {
         status_abstract: string;
         official_date: string;
         home_team: {
+          team_id: number;
           team_name: string;
         };
         away_team: {
+          team_id: number;
           team_name: string;
         };
         home_score: number;
@@ -54,7 +58,7 @@ export async function getLiveGamePreviews() {
   return getSupabaseClient()
     .from('mlb_games')
     .select(
-      'game_pk, status_abstract, official_date, home_team:mlb_teams!home_team_id(team_name), home_score, away_team:mlb_teams!away_team_id(team_name), away_score, linescore',
+      'game_pk, status_abstract, official_date, home_team:mlb_teams!home_team_id(team_id, team_name), home_score, away_team:mlb_teams!away_team_id(team_id, team_name), away_score, linescore',
     )
     .eq('status_abstract', 'In Progress')
     .order('official_date', { ascending: false })
@@ -65,10 +69,12 @@ export async function getLiveGamePreviews() {
         status_abstract: string;
         official_date: string;
         home_team: {
+          team_id: number;
           team_name: string;
         };
         home_score: number;
         away_team: {
+          team_id: number;
           team_name: string;
         };
         away_score: number;
@@ -77,16 +83,16 @@ export async function getLiveGamePreviews() {
     >();
 }
 
-//todo: make a base type that all previews can extend from
-
 export interface GamePreview {
   game_pk: number;
   status_abstract: string;
   official_date: string;
   home_team: {
+    team_id: number;
     team_name: string;
   };
   away_team: {
+    team_id: number;
     team_name: string;
   };
 }

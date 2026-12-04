@@ -1,34 +1,55 @@
 import { Link } from 'react-router-dom';
 import { JSX } from 'react';
+import {
+  GamePreview,
+  LiveGamePreview,
+  PastGamePreview,
+  UpcomingGamePreview,
+} from '../lib/mlbPreviews';
 const IMG_SIZE: number = 100;
 
+//todo: use the tranformed_link() function to match the other pages
+
 export default function GameCard(props: any) {
+  const { game } = props;
+  let gameData = game as GamePreview;
   let gameInfo: JSX.Element = <p></p>;
-  if (props.status === 'Preview') {
-    gameInfo = <p style={{ margin: '20px' }}>{props.time}</p>;
-  } else if (props.status === 'In Progress') {
+  if (gameData.status_abstract === 'Preview') {
+    const PreviewData = gameData as UpcomingGamePreview;
+    gameInfo = <p style={{ margin: '20px' }}>{PreviewData.official_date}</p>;
+  } else if (gameData.status_abstract === 'In Progress') {
+    const PreviewData = gameData as LiveGamePreview;
     gameInfo = (
       <div>
-        <p style={{ margin: '20px' }}>{props.score}</p>
-        <p style={{ margin: '20px' }}>{props.interval}</p>
+        <p
+          style={{ margin: '20px' }}
+        >{`${PreviewData.home_score} - ${PreviewData.away_score}`}</p>
+        <p
+          style={{ margin: '20px' }}
+        >{`${PreviewData.linescore.inningState.toUpperCase()} ${PreviewData.linescore.currentInningOrdinal.toUpperCase()}`}</p>
       </div>
     );
-  } else if (props.status === 'Final') {
-    gameInfo = <p style={{ margin: '20px' }}>{props.score}</p>;
+  } else if (gameData.status_abstract === 'Final') {
+    const PreviewData = gameData as PastGamePreview;
+    gameInfo = (
+      <p
+        style={{ margin: '20px' }}
+      >{`${PreviewData.home_score} - ${PreviewData.away_score}`}</p>
+    );
   } else {
     return <p>there was an error...</p>;
   }
   return (
-    <Link to={`/games/${props.game_id}`} className={'game-card'}>
+    <Link to={`/games/${gameData.game_pk}`} className={'game-card'}>
       <img
-        src={`/src/assets/${props.home_team}.png`}
-        alt={`${props.home_team} logo`}
+        src={`https://www.mlbstatic.com/team-logos/${gameData.home_team.team_id}.svg`}
+        alt={`${gameData.home_team.team_name} logo`}
         width={IMG_SIZE}
       />
       {gameInfo}
       <img
-        src={`/src/assets/${props.away_team}.png`}
-        alt={`${props.away_team} logo`}
+        src={`https://www.mlbstatic.com/team-logos/${gameData.away_team.team_id}.svg`}
+        alt={`${gameData.away_team.team_name} logo`}
         width={IMG_SIZE}
       />
     </Link>

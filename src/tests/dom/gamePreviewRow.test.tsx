@@ -25,9 +25,11 @@ beforeAll(() => {
       status_abstract: 'Preview',
       official_date: '2026-04-01',
       home_team: {
+        team_id: 137,
         team_name: 'Giants',
       },
       away_team: {
+        team_id: 119,
         team_name: 'Dodgers',
       },
     },
@@ -36,9 +38,11 @@ beforeAll(() => {
       status_abstract: 'Preview',
       official_date: '2026-04-02',
       home_team: {
+        team_id: 137,
         team_name: 'Giants',
       },
       away_team: {
+        team_id: 119,
         team_name: 'Dodgers',
       },
     },
@@ -47,9 +51,11 @@ beforeAll(() => {
       status_abstract: 'Preview',
       official_date: '2026-04-03',
       home_team: {
+        team_id: 137,
         team_name: 'Giants',
       },
       away_team: {
+        team_id: 119,
         team_name: 'Dodgers',
       },
     },
