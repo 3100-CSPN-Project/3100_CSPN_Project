@@ -222,7 +222,7 @@ export default function GameBoxScore({
             aria-label={`${game.away_team.team_name} team page`}
           >
             <img
-              src={`/src/assets/${game.away_team.team_name}.png`}
+              src={`https://www.mlbstatic.com/team-logos/${game.away_team_id}.svg`}
               alt=""
               width="88"
               height="88"
@@ -247,7 +247,7 @@ export default function GameBoxScore({
             aria-label={`${game.home_team.team_name} team page`}
           >
             <img
-              src={`/src/assets/${game.home_team.team_name}.png`}
+              src={`https://www.mlbstatic.com/team-logos/${game.home_team_id}.svg`}
               alt=""
               width="88"
               height="88"

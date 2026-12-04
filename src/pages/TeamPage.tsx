@@ -223,9 +223,12 @@ export default function TeamPage() {
             {logoUrl ? (
               <img className="team-logo" src={logoUrl} alt="" />
             ) : (
-              <span className="team-logo-fallback" aria-hidden="true">
-                {teamData.team.abbreviation ?? 'MLB'}
-              </span>
+              <img
+                src={`https://www.mlbstatic.com/team-logos/${teamData.team.teamId}.svg`}
+                alt={`${teamData.team.name} logo`}
+                width="88"
+                height="88"
+              />
             )}
             <div>
               <p className="team-season-label">{teamData.season} season</p>
