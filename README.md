@@ -1,4 +1,5 @@
 # 3100_CSPN_Project
+[![Current CI Testing Status](https://github.com/3100-CSPN-Project/3100_CSPN_Project/actions/workflows/ci-testing.yml/badge.svg?branch=main)](https://github.com/3100-CSPN-Project/3100_CSPN_Project/actions/workflows/ci-testing.yml)
 
 ## Local Development & Feature Setup
 There are five major steps to setting up all major project features for local development:
