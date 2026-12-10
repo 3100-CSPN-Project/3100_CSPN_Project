@@ -283,3 +283,6 @@ favorites and settings to the new account system.
 ## Documentation:
 ### UI Prototype / Figma
 https://www.figma.com/design/f7ZhdeWsFpY5vW2Xm0LFuE/CSPN-Prototype?node-id=0-1&t=IHOb7gwBKmcrmydc-1
+
+### Technical Specification Document
+https://docs.google.com/document/d/11gUEr9FYed-JIKgcaY4DwRXO6rs4VAkP07LJtVv6SCs/edit?usp=sharing
