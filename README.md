@@ -219,6 +219,8 @@ Run `npm run test:server` to run a test suite on the project's server system.
 
 The deployed version of CSPN can be accessed at: https://red-coast-0e350f51e.3.azurestaticapps.net
 
+ONLY AFTER MERGING PULL REQUEST: cspn-custom-auth-version-arawcnfugmevbdak.westus-01.azurewebsites.net 
+
 Use Node.js 24 to match the CI environment. 
 
 To ensure code quality matches the standards of the CI pipeline, run `npm ci`, `npm run lint` and
