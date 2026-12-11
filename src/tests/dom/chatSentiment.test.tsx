@@ -23,5 +23,17 @@ test('very negative comments are flagged', () => {
 
 test('chat comments show their mood', () => {
   render(<ChatTextBox author="vishal" body="great game!" />);
-  expect(screen.getByText('positive')).toBeInTheDocument();
+  expect(screen.getByText('positive')).toHaveStyle({ color: '#23804a' });
+});
+
+test('negative chat comments use the negative mood color', () => {
+  render(<ChatTextBox author="vishal" body="This bullpen is terrible" />);
+
+  expect(screen.getByText('negative')).toHaveStyle({ color: '#c0263b' });
+});
+
+test('neutral chat comments use the default mood color', () => {
+  render(<ChatTextBox author="vishal" body="Top of the 5th now" />);
+
+  expect(screen.getByText('neutral')).toHaveStyle({ color: '#718096' });
 });

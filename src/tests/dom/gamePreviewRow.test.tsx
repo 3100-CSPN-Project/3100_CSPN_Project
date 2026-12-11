@@ -1,6 +1,6 @@
 import { test, beforeAll, expect } from '@jest/globals';
 import { Preview } from '../../lib/mlbPreviews';
-import GamePreviewRow from '../../components/GamePreviewRow';
+import GamePreviewRow, { parseGameCards } from '../../components/GamePreviewRow';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -142,6 +142,13 @@ test('An empty preview list renders no heading or cards', () => {
 
   expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   expect(screen.queryAllByRole('link')).toHaveLength(0);
+});
+
+test('parseGameCards returns empty data for an empty preview list', () => {
+  expect(parseGameCards([])).toEqual({
+    previewType: undefined,
+    previewData: [],
+  });
 });
 
 test('An unsupported game status renders no heading or cards', () => {
