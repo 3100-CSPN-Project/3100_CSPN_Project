@@ -426,6 +426,146 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
     });
   });
 
+  it('uses the current season and league standings when a team has no division data', async () => {
+    const fixtures = createFixtures();
+    fixtures.mlb_games = [];
+    fixtures.mlb_game_player_stats = [];
+    fixtures.mlb_game_team_stats = [];
+    fixtures.game_comments = [];
+    fixtures.mlb_teams.find((team) => team.team_id === 147).division_id = null;
+    fixtures.mlb_teams.find((team) => team.team_id === 147).team_name = null;
+    await backend.reset?.(fixtures);
+    backend.prepare('teams.page');
+
+    const page = await teams.getMlbTeamPageData(147);
+
+    expect(page).toMatchObject({
+      team: { name: 'New York Yankees' },
+      season: new Date().getUTCFullYear(),
+      standing: '2nd in American League',
+      wins: 0,
+      losses: 0,
+      ties: 0,
+      positionPlayers: [],
+      pitchers: [],
+      recentGames: [],
+    });
+  });
+
+  it('uses a fallback label and first-place ordinal for an unknown division', async () => {
+    const fixtures = createFixtures();
+    fixtures.mlb_games = [];
+    fixtures.mlb_game_player_stats = [];
+    fixtures.mlb_game_team_stats = [];
+    fixtures.game_comments = [];
+    fixtures.mlb_teams.find((team) => team.team_id === 147).division_id = 999;
+    await backend.reset?.(fixtures);
+    backend.prepare('teams.page');
+
+    const page = await teams.getMlbTeamPageData(147);
+
+    expect(page?.standing).toBe('1st in Division 999');
+  });
+
+  it('uses the latest roster position and separates pitchers by position or innings', async () => {
+    const fixtures = createFixtures();
+    const batter = fixtures.mlb_game_player_stats.find(
+      (row) => row.player_id === 501,
+    );
+    fixtures.mlb_game_player_stats.push({
+      ...batter,
+      game_pk: 1002,
+      side: 'away',
+      position_abbreviation: '1B',
+    });
+    fixtures.mlb_game_player_stats.push({
+      ...batter,
+      player_id: 503,
+      position_abbreviation: null,
+    });
+    fixtures.mlb_players.push(
+      {
+        player_id: 504,
+        full_name: 'Casey Example',
+        first_name: 'Casey',
+        last_name: 'Example',
+        primary_position: 'DH',
+        bat_side: null,
+        throw_hand: null,
+        image_url: null,
+      },
+      {
+        player_id: 505,
+        full_name: 'Pat Example',
+        first_name: 'Pat',
+        last_name: 'Example',
+        primary_position: 'Pitcher',
+        bat_side: null,
+        throw_hand: null,
+        image_url: null,
+      },
+    );
+    fixtures.mlb_game_player_stats.push(
+      {
+        ...batter,
+        player_id: 504,
+        position_abbreviation: 'DH',
+        batting_stats: {},
+        pitching_stats: { inningsPitched: '1.0', gamesStarted: 0, saves: 0 },
+        fielding_stats: {},
+      },
+      {
+        ...batter,
+        player_id: 505,
+        position_abbreviation: null,
+        batting_stats: {},
+        pitching_stats: {},
+        fielding_stats: {},
+      },
+    );
+    await backend.reset?.(fixtures);
+    backend.prepare('teams.page');
+
+    const page = await teams.getMlbTeamPageData(147);
+
+    expect(page?.positionPlayers.map((player) => player.playerId)).toEqual([
+      503, 501,
+    ]);
+    expect(page?.positionPlayers.map((player) => player.position)).toEqual([
+      'C',
+      '1B',
+    ]);
+    expect(page?.pitchers.map((player) => player.playerId)).toEqual([
+      502, 504, 505,
+    ]);
+  });
+
+  it('reports errors when reading team and season data', async () => {
+    backend.prepare('teams.page');
+    backend.failNext('mlb_teams', 'Team lookup unavailable');
+    await expect(teams.getMlbTeamPageData(147)).rejects.toThrow(
+      'Could not read MLB team 147: Team lookup unavailable',
+    );
+
+    backend.prepare('teams.page');
+    backend.failNext('mlb_games', 'Team season unavailable');
+    await expect(teams.getMlbTeamPageData(147)).rejects.toThrow(
+      'Could not find a completed season for team 147: Team season unavailable',
+    );
+
+    backend.prepare('teams.records');
+    backend.failNext('mlb_games', 'Latest season unavailable');
+    await expect(teams.getMlbTeamSeasonRecords()).rejects.toThrow(
+      'Could not find the latest MLB season: Latest season unavailable',
+    );
+
+    backend.prepare('teams.records');
+    backend.failNext('mlb_teams', 'Team list unavailable');
+    await expect(teams.getMlbTeamSeasonRecords()).rejects.toThrow(
+      'Could not read MLB teams: Team list unavailable',
+    );
+  });
+
   it('reads a player, the directory, search results, and random teammates', async () => {
     backend.prepare('players.operations');
 

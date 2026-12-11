@@ -146,6 +146,16 @@ function makePlan(name, fixtures) {
       };
     case 'teams.page': {
       const team = fixtures.mlb_teams.find((row) => row.team_id === 147);
+      const latestSeason = finalGames.length
+        ? Math.max(...finalGames.map((game) => game.season))
+        : null;
+      const teamPlayerGames = playerGameRows.filter(
+        (row) =>
+          row.team_id === 147 &&
+          row.game.season === (latestSeason ?? SEASON) &&
+          row.game.game_type === 'R' &&
+          row.game.is_final === true,
+      );
       const recentGames = finalGames
         .filter(
           (game) => game.home_team_id === 147 || game.away_team_id === 147,
@@ -157,8 +167,12 @@ function makePlan(name, fixtures) {
       return {
         tables: {
           mlb_teams: [ok(team), ok(fixtures.mlb_teams)],
-          mlb_games: [ok({ season: SEASON }), ok(finalGames), ok(recentGames)],
-          mlb_game_player_stats: [ok(playerGameRows)],
+          mlb_games: [
+            ok(latestSeason === null ? null : { season: latestSeason }),
+            ok(finalGames),
+            ok(recentGames),
+          ],
+          mlb_game_player_stats: [ok(teamPlayerGames)],
         },
       };
     }
@@ -351,7 +365,7 @@ export function createMockSupabase(fixtures, jest) {
     tableQueues: new Map(),
     rpcQueue: [],
     prepare(name) {
-      const plan = makePlan(name, fixtures);
+      const plan = makePlan(name, this.fixtures);
       this.tableQueues = new Map(
         Object.entries(plan.tables ?? {}).map(([table, responses]) => [
           table,
@@ -391,6 +405,11 @@ export function createMockSupabase(fixtures, jest) {
   return {
     client,
     calls: backend.calls,
+    reset(nextFixtures) {
+      backend.fixtures = nextFixtures;
+      backend.tableQueues = new Map();
+      backend.rpcQueue = [];
+    },
     prepare(name) {
       backend.calls.from.mockClear();
       backend.calls.rpc.mockClear();

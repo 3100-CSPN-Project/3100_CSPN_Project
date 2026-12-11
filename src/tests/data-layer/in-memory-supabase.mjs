@@ -230,7 +230,8 @@ async function seedFixtures(pglite, fixtures) {
 
   await pglite.query(
     `SELECT setval(pg_get_serial_sequence('game_comments', 'comment_id'), ` +
-      `(SELECT COALESCE(MAX(comment_id), 0) FROM game_comments))`,
+      `COALESCE((SELECT MAX(comment_id) FROM game_comments), 1), ` +
+      `EXISTS(SELECT 1 FROM game_comments))`,
   );
 }
 
