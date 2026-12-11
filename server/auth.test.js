@@ -41,7 +41,7 @@ function bearer(token) {
   return { headers: { Authorization: `Bearer ${token}` } };
 }
 
-test('signup stores salted bcrypt hashes and login works across a server restart', async (t) => {
+test('custom accounts and their private favorites survive a server restart', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'cspn-auth-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const databasePath = join(directory, 'users.sqlite');
@@ -67,11 +67,33 @@ test('signup stores salted bcrypt hashes and login works across a server restart
       credentials('baseballfan', pwd),
     );
     assert.equal(duplicate.status, 409);
+    const team = '/favorites/team/147';
+    const player = '/favorites/player/501';
+    assert.equal(
+      (await firstServer.request(team, { method: 'PUT' })).status,
+      401,
+    );
+    for (const path of [team, team, player]) {
+      const added = await firstServer.request(path, {
+        ...bearer(token),
+        method: 'PUT',
+      });
+      assert.equal(added.status, 200);
+    }
+
     const secondAccount = await firstServer.request(
       '/signup',
       credentials('OtherFan', pwd),
     );
     assert.equal(secondAccount.status, 201);
+    const { token: secondToken } = await secondAccount.json();
+    const otherFavorites = await firstServer.request(
+      '/favorites',
+      bearer(secondToken),
+    );
+    assert.deepEqual((await otherFavorites.json()).items, []);
+    const otherTeam = await firstServer.request(team, bearer(secondToken));
+    assert.deepEqual(await otherTeam.json(), { favorite: false });
   } finally {
     await firstServer.stop();
   }
@@ -97,6 +119,27 @@ test('signup stores salted bcrypt hashes and login works across a server restart
     assert.equal(login.status, 200);
     const { token } = await login.json();
     assert.equal((await restarted.request('/me', bearer(token))).status, 200);
+
+    const favorites = await restarted.request('/favorites', bearer(token));
+    assert.deepEqual(await favorites.json(), {
+      user: { id: 1, username: 'BaseballFan' },
+      items: [
+        { kind: 'team', itemId: 147 },
+        { kind: 'player', itemId: 501 },
+      ],
+    });
+    const invalidFavorite = await restarted.request('/favorites/team/0', {
+      ...bearer(token),
+      method: 'PUT',
+    });
+    assert.equal(invalidFavorite.status, 400);
+    const removed = await restarted.request('/favorites/team/147', {
+      ...bearer(token),
+      method: 'DELETE',
+    });
+    assert.equal(removed.status, 200);
+    const team = await restarted.request('/favorites/team/147', bearer(token));
+    assert.deepEqual(await team.json(), { favorite: false });
 
     const incorrect = await restarted.request(
       '/login',

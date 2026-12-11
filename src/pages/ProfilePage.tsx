@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import SettingsOverlay from '../components/SettingsOverlay';
 import {
   getProfileFavorites,
@@ -7,10 +7,16 @@ import {
 } from '../lib/favorites.js';
 import { transformedImageUrl } from '../lib/mlbImages.js';
 import { getSupabaseClient } from '../lib/supabase.js';
-import { customAuthEnabled } from '../lib/auth.js';
-import CspnProfilePage from './CspnProfilePage';
+import {
+  AuthApiError,
+  clearAuthToken,
+  customAuthEnabled,
+  getAuthToken,
+} from '../lib/auth.js';
 
 function defaultUsername(profile: ProfileFavorites): string {
+  if ('username' in profile.user) return profile.user.username;
+
   const metadataUsername = profile.user.user_metadata.username;
   if (typeof metadataUsername === 'string' && metadataUsername.trim()) {
     return metadataUsername.trim();
@@ -20,11 +26,8 @@ function defaultUsername(profile: ProfileFavorites): string {
 }
 
 export default function ProfilePage() {
-  return customAuthEnabled ? <CspnProfilePage /> : <SupabaseProfilePage />;
-}
-
-function SupabaseProfilePage() {
   const navigate = useNavigate();
+  const token = customAuthEnabled ? getAuthToken() : null;
   const [profile, setProfile] = useState<ProfileFavorites | null>();
   const [username, setUsername] = useState('');
   const [showSettings, setShowSettings] = useState(false);
@@ -33,29 +36,48 @@ function SupabaseProfilePage() {
   const [error, setError] = useState<string>();
 
   useEffect(() => {
-    let active = true;
+    if (customAuthEnabled && !token) return;
+    const controller = new AbortController();
 
-    getProfileFavorites()
+    getProfileFavorites(controller.signal)
       .then((result) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setProfile(result);
         setUsername(result ? defaultUsername(result) : '');
       })
       .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : String(cause));
+        if (controller.signal.aborted) return;
+        if (
+          customAuthEnabled &&
+          cause instanceof AuthApiError &&
+          cause.status === 401
+        ) {
+          clearAuthToken();
+          navigate('/auth', { replace: true });
+          return;
         }
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : customAuthEnabled
+              ? 'Could not load your profile. Try reloading the page.'
+              : String(cause),
+        );
       })
       .finally(() => {
-        if (active) setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       });
 
-    return () => {
-      active = false;
-    };
-  }, []);
+    return () => controller.abort();
+  }, [navigate, token]);
 
   async function handleSignOut() {
+    if (customAuthEnabled) {
+      clearAuthToken();
+      navigate('/auth', { replace: true });
+      return;
+    }
+
     setError(undefined);
     try {
       const { error: signOutError } = await getSupabaseClient().auth.signOut();
@@ -93,6 +115,10 @@ function SupabaseProfilePage() {
     }
   }
 
+  if (customAuthEnabled && (!token || profile === null)) {
+    return <Navigate to="/auth" replace />;
+  }
+
   return (
     <section className="profile-page">
       <div className="profile-shell">
@@ -116,15 +142,17 @@ function SupabaseProfilePage() {
                       ? username
                       : 'Guest'}
               </div>
-              {profile ? (
+              {profile || (customAuthEnabled && token) ? (
                 <>
-                  <button
-                    type="button"
-                    className="profile-action"
-                    onClick={() => setShowSettings(true)}
-                  >
-                    Settings
-                  </button>
+                  {profile && !customAuthEnabled && (
+                    <button
+                      type="button"
+                      className="profile-action"
+                      onClick={() => setShowSettings(true)}
+                    >
+                      Settings
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="profile-action"
