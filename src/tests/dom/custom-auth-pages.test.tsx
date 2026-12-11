@@ -2,12 +2,12 @@ import { beforeEach, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AuthPage from '../../pages/AuthPage';
-import CspnProfilePage from '../../pages/CspnProfilePage';
+import ProfilePage from '../../pages/ProfilePage';
+import { getProfileFavorites } from '../../lib/favorites.js';
 import {
   AuthApiError,
   clearAuthToken,
   getAuthToken,
-  getCurrentUser,
   submitCredentials,
 } from '../../lib/auth.js';
 
@@ -23,8 +23,10 @@ jest.mock('../../lib/auth.js', () => ({
   clearAuthToken: jest.fn(),
   customAuthEnabled: true,
   getAuthToken: jest.fn(),
-  getCurrentUser: jest.fn(),
   submitCredentials: jest.fn(),
+}));
+jest.mock('../../lib/favorites.js', () => ({
+  getProfileFavorites: jest.fn(),
 }));
 jest.mock('../../lib/supabase.js', () => ({
   getSupabaseClient: jest.fn(),
@@ -32,7 +34,7 @@ jest.mock('../../lib/supabase.js', () => ({
 
 const mockClearAuthToken = jest.mocked(clearAuthToken);
 const mockGetAuthToken = jest.mocked(getAuthToken);
-const mockGetCurrentUser = jest.mocked(getCurrentUser);
+const mockGetProfileFavorites = jest.mocked(getProfileFavorites);
 const mockSubmitCredentials = jest.mocked(submitCredentials);
 
 function renderAuthPage() {
@@ -50,7 +52,7 @@ function renderCspnProfile() {
   return render(
     <MemoryRouter initialEntries={['/profile']}>
       <Routes>
-        <Route path="/profile" element={<CspnProfilePage />} />
+        <Route path="/profile" element={<ProfilePage />} />
         <Route path="/auth" element={<p>Auth route</p>} />
       </Routes>
     </MemoryRouter>,
@@ -60,7 +62,13 @@ function renderCspnProfile() {
 beforeEach(() => {
   jest.clearAllMocks();
   mockGetAuthToken.mockReturnValue(null);
-  mockGetCurrentUser.mockResolvedValue({ id: 7, username: 'BaseballFan' });
+  mockGetProfileFavorites.mockResolvedValue({
+    user: { id: 7, username: 'BaseballFan' },
+    teams: [{ teamId: 147, name: 'Yankees', logoUrl: null }],
+    players: [
+      { playerId: 501, fullName: 'Aaron Example', primaryPosition: 'RF' },
+    ],
+  });
   mockSubmitCredentials.mockResolvedValue(undefined);
 });
 
@@ -121,18 +129,26 @@ it('redirects signed-out users and loads, logs out, or reports profile errors', 
   mockGetAuthToken.mockReturnValue('session-token');
   const success = renderCspnProfile();
   expect(await screen.findByText('BaseballFan')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Yankees' })).toHaveAttribute(
+    'href',
+    '/teams/147',
+  );
+  expect(screen.getByRole('link', { name: /Aaron Example/ })).toHaveAttribute(
+    'href',
+    '/players/501',
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
   expect(await screen.findByText('Auth route')).toBeInTheDocument();
   expect(mockClearAuthToken).toHaveBeenCalledTimes(1);
   success.unmount();
 
-  mockGetCurrentUser.mockRejectedValueOnce(
+  mockGetProfileFavorites.mockRejectedValueOnce(
     new AuthApiError(401, 'expired session'),
   );
   renderCspnProfile();
   await waitFor(() => expect(mockClearAuthToken).toHaveBeenCalledTimes(2));
 
-  mockGetCurrentUser.mockRejectedValueOnce({ status: 500 });
+  mockGetProfileFavorites.mockRejectedValueOnce({ status: 500 });
   renderCspnProfile();
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Could not load your profile. Try reloading the page.',

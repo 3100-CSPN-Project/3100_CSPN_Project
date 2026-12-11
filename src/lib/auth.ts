@@ -2,7 +2,7 @@ export type AuthMode = 'login' | 'signup';
 
 export const customAuthEnabled = import.meta.env?.VITE_CSPN_AUTH === 'true';
 
-interface Profile {
+export interface CspnUser {
   id: number;
   username: string;
 }
@@ -66,9 +66,19 @@ export function clearAuthToken() {
   sessionStorage.removeItem(tokenKey);
 }
 
-export async function getCurrentUser(token: string, signal: AbortSignal) {
-  const { user } = await authRequest<{ user: Profile }>('me', {
+export function authenticatedRequest<T>(
+  endpoint: string,
+  token: string,
+  options: Pick<RequestInit, 'method' | 'signal'> = {},
+) {
+  return authRequest<T>(endpoint, {
+    ...options,
     headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export async function getCurrentUser(token: string, signal: AbortSignal) {
+  const { user } = await authenticatedRequest<{ user: CspnUser }>('me', token, {
     signal,
   });
   return user;

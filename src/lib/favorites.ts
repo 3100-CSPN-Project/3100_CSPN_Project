@@ -1,4 +1,11 @@
 import type { User } from '@supabase/supabase-js';
+import {
+  AuthApiError,
+  authenticatedRequest,
+  customAuthEnabled,
+  getAuthToken,
+  type CspnUser,
+} from './auth.js';
 import { getSupabaseClient } from './supabase.js';
 
 export type FavoriteKind = 'team' | 'player';
@@ -16,7 +23,7 @@ export interface FavoritePlayer {
 }
 
 export interface ProfileFavorites {
-  user: User;
+  user: User | CspnUser;
   teams: FavoriteTeam[];
   players: FavoritePlayer[];
 }
@@ -32,10 +39,11 @@ export async function getCurrentUser(): Promise<User | null> {
   return data.user;
 }
 
-export async function getProfileFavorites(): Promise<ProfileFavorites | null> {
-  const supabase = getSupabaseClient();
+async function getSupabaseFavoriteIds() {
   const user = await getCurrentUser();
   if (!user) return null;
+
+  const supabase = getSupabaseClient();
 
   const [teamFavorites, playerFavorites] = await Promise.all([
     supabase
@@ -66,6 +74,43 @@ export async function getProfileFavorites(): Promise<ProfileFavorites | null> {
     Number(row.player_id),
   );
 
+  return { user, teamIds, playerIds };
+}
+
+async function getCspnFavoriteIds(signal?: AbortSignal) {
+  const token = getAuthToken();
+  if (!token) return null;
+
+  const { user, items } = await authenticatedRequest<{
+    user: CspnUser;
+    items: { kind: FavoriteKind; itemId: number }[];
+  }>('favorites', token, { signal });
+
+  return {
+    user,
+    teamIds: items
+      .filter((item) => item.kind === 'team')
+      .map((item) => item.itemId),
+    playerIds: items
+      .filter((item) => item.kind === 'player')
+      .map((item) => item.itemId),
+  };
+}
+
+export async function getProfileFavorites(
+  signal?: AbortSignal,
+): Promise<ProfileFavorites | null> {
+  const saved = customAuthEnabled
+    ? await getCspnFavoriteIds(signal)
+    : await getSupabaseFavoriteIds();
+  if (!saved) return null;
+
+  const { user, teamIds, playerIds } = saved;
+  if (teamIds.length === 0 && playerIds.length === 0) {
+    return { user, teams: [], players: [] };
+  }
+
+  const supabase = getSupabaseClient();
   const [teamRows, playerRows] = await Promise.all([
     teamIds.length > 0
       ? supabase
@@ -130,6 +175,24 @@ export async function getFavoriteState(
   kind: FavoriteKind,
   itemId: number,
 ): Promise<{ authenticated: boolean; favorite: boolean }> {
+  if (customAuthEnabled) {
+    const token = getAuthToken();
+    if (!token) return { authenticated: false, favorite: false };
+
+    try {
+      const { favorite } = await authenticatedRequest<{ favorite: boolean }>(
+        `favorites/${kind}/${itemId}`,
+        token,
+      );
+      return { authenticated: true, favorite };
+    } catch (error) {
+      if (error instanceof AuthApiError && error.status === 401) {
+        return { authenticated: false, favorite: false };
+      }
+      throw error;
+    }
+  }
+
   const supabase = getSupabaseClient();
   const user = await getCurrentUser();
   if (!user) return { authenticated: false, favorite: false };
@@ -164,6 +227,16 @@ export async function setFavorite(
   itemId: number,
   favorite: boolean,
 ): Promise<void> {
+  if (customAuthEnabled) {
+    const token = getAuthToken();
+    if (!token) throw new Error('Sign in to save favorites.');
+
+    await authenticatedRequest(`favorites/${kind}/${itemId}`, token, {
+      method: favorite ? 'PUT' : 'DELETE',
+    });
+    return;
+  }
+
   const supabase = getSupabaseClient();
   const user = await getCurrentUser();
   if (!user) throw new Error('Sign in to save favorites.');

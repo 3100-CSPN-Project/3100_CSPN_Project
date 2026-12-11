@@ -31,6 +31,41 @@ export function createBackend({ databasePath, tokenSecret }) {
   api.post('/signup', registerUser);
   api.post('/login', loginUser);
   api.get('/me', authenticateUser, (req, res) => res.json({ user: req.user }));
+  api.get('/favorites', authenticateUser, (req, res) => {
+    return res.json({
+      user: req.user,
+      items: users.listFavorites(req.user.id),
+    });
+  });
+  api
+    .route('/favorites/:kind/:itemId')
+    .all(authenticateUser, (req, res, next) => {
+      const { kind, itemId } = req.params;
+      if (
+        (kind !== 'team' && kind !== 'player') ||
+        !/^[1-9]\d*$/.test(itemId) ||
+        !Number.isSafeInteger(Number(itemId))
+      ) {
+        return res.status(400).json({ message: 'Invalid favorite.' });
+      }
+      next();
+    })
+    .get((req, res) => {
+      const { kind, itemId } = req.params;
+      return res.json({
+        favorite: users.hasFavorite(req.user.id, kind, Number(itemId)),
+      });
+    })
+    .put((req, res) => {
+      const { kind, itemId } = req.params;
+      users.addFavorite(req.user.id, kind, Number(itemId));
+      return res.json({ favorite: true });
+    })
+    .delete((req, res) => {
+      const { kind, itemId } = req.params;
+      users.removeFavorite(req.user.id, kind, Number(itemId));
+      return res.json({ favorite: false });
+    });
   api.use((_req, res) =>
     res.status(404).json({ message: 'API endpoint not found.' }),
   );
