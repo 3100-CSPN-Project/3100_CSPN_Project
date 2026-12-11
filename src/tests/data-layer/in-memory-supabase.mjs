@@ -657,6 +657,12 @@ export async function createInMemorySupabase(fixtures) {
       queue.push({ message, code });
       database.errors.set(table, queue);
     },
+    failNextRpc(name, message, code = 'TEST_ERROR') {
+      const key = `rpc:${name}`;
+      const queue = database.errors.get(key) ?? [];
+      queue.push({ message, code });
+      database.errors.set(key, queue);
+    },
     async clear() {
       await pglite.exec(
         'TRUNCATE game_comments, mlb_game_player_stats, mlb_game_team_stats, ' +

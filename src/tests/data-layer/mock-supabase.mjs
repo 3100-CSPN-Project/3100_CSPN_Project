@@ -11,7 +11,7 @@ function previewRow(fixtures, game, fields) {
   return Object.fromEntries(fields.map((field) => [field, row[field]]));
 }
 
-function makePlan(name, fixtures) {
+function makePlan(name, fixtures, options = {}) {
   const finalGames = fixtures.mlb_games.filter((game) => game.is_final);
   const playerGameRows = fixtures.mlb_game_player_stats.map((row) =>
     joinedPlayerGame(fixtures, row),
@@ -55,6 +55,13 @@ function makePlan(name, fixtures) {
         tables: {
           mlb_game_team_stats: [ok(fixtures.mlb_game_team_stats)],
           mlb_game_player_stats: [ok(playerGameRows)],
+        },
+      };
+    case 'game.boxscore.empty':
+      return {
+        tables: {
+          mlb_game_team_stats: [ok(null)],
+          mlb_game_player_stats: [ok(null)],
         },
       };
     case 'game.next': {
@@ -144,21 +151,52 @@ function makePlan(name, fixtures) {
           ],
         },
       };
+    case 'teams.records.invalid-score':
+      return {
+        tables: {
+          mlb_games: [
+            ok({ season: SEASON }),
+            ok([
+              {
+                game_pk: 9999,
+                official_date: `${SEASON}-04-01`,
+                game_type: 'R',
+                home_team_id: 147,
+                away_team_id: 111,
+                home_score: 'not-a-number',
+                away_score: 2,
+              },
+            ]),
+          ],
+          mlb_teams: [
+            ok(fixtures.mlb_teams.map(({ team_id }) => ({ team_id }))),
+          ],
+        },
+      };
+    case 'teams.records.null-teams':
+      return {
+        tables: {
+          mlb_games: [ok({ season: SEASON }), ok(finalGames)],
+          mlb_teams: [ok(null)],
+        },
+      };
     case 'teams.page': {
-      const team = fixtures.mlb_teams.find((row) => row.team_id === 147);
+      const teamId = options.teamId ?? 147;
+      const team = fixtures.mlb_teams.find((row) => row.team_id === teamId);
       const latestSeason = finalGames.length
         ? Math.max(...finalGames.map((game) => game.season))
         : null;
       const teamPlayerGames = playerGameRows.filter(
         (row) =>
-          row.team_id === 147 &&
+          row.team_id === teamId &&
           row.game.season === (latestSeason ?? SEASON) &&
           row.game.game_type === 'R' &&
           row.game.is_final === true,
       );
       const recentGames = finalGames
         .filter(
-          (game) => game.home_team_id === 147 || game.away_team_id === 147,
+          (game) =>
+            game.home_team_id === teamId || game.away_team_id === teamId,
         )
         .sort((first, second) =>
           second.official_date.localeCompare(first.official_date),
@@ -173,6 +211,16 @@ function makePlan(name, fixtures) {
             ok(recentGames),
           ],
           mlb_game_player_stats: [ok(teamPlayerGames)],
+        },
+      };
+    }
+    case 'teams.page.empty-lists': {
+      const team = fixtures.mlb_teams.find((row) => row.team_id === 147);
+      return {
+        tables: {
+          mlb_teams: [ok(team), ok(null)],
+          mlb_games: [ok({ season: SEASON }), ok(null), ok(null)],
+          mlb_game_player_stats: [ok(null)],
         },
       };
     }
@@ -193,6 +241,30 @@ function makePlan(name, fixtures) {
         rpcs: [ok([{ ...player, rank: 0.1 }])],
       };
     }
+    case 'players.edge': {
+      const player = fixtures.mlb_players.find(
+        (item) => item.player_id === 501,
+      );
+      const teammates = fixtures.mlb_players.filter((item) =>
+        [502, 503].includes(item.player_id),
+      );
+      return {
+        tables: {
+          mlb_players: [ok(fixtures.mlb_players), ok(teammates)],
+          mlb_game_player_stats: [
+            ok([
+              { player_id: 502 },
+              { player_id: 503 },
+              { player_id: 502 },
+              { player_id: 0 },
+              { player_id: -10 },
+              { player_id: 'not-a-number' },
+            ]),
+          ],
+        },
+        rpcs: [ok([{ ...player }])],
+      };
+    }
     case 'stats.operations': {
       const battingRow = playerGameRows.find((row) => row.player_id === 501);
       return {
@@ -201,10 +273,21 @@ function makePlan(name, fixtures) {
             ok([battingRow]),
             ok([battingRow]),
             ok([battingRow]),
+            ok([battingRow]),
+            ok([battingRow]),
+            ok([battingRow]),
           ],
         },
       };
     }
+    case 'stats.profile.edge':
+      return {
+        tables: {
+          mlb_game_player_stats: [
+            ok(playerGameRows.filter((row) => row.player_id === 501)),
+          ],
+        },
+      };
     case 'images.read':
       return {
         tables: {
@@ -364,8 +447,8 @@ export function createMockSupabase(fixtures, jest) {
     calls: { from: null, rpc: null, queries: [] },
     tableQueues: new Map(),
     rpcQueue: [],
-    prepare(name) {
-      const plan = makePlan(name, this.fixtures);
+    prepare(name, options) {
+      const plan = makePlan(name, this.fixtures, options);
       this.tableQueues = new Map(
         Object.entries(plan.tables ?? {}).map(([table, responses]) => [
           table,
@@ -386,6 +469,9 @@ export function createMockSupabase(fixtures, jest) {
       const queue = this.tableQueues.get(table) ?? [];
       queue.unshift(failed(message, code));
       this.tableQueues.set(table, queue);
+    },
+    failNextRpc(name, message, code = 'MOCK_DB_ERROR') {
+      this.rpcQueue.unshift(failed(message, code));
     },
   };
 
@@ -410,15 +496,18 @@ export function createMockSupabase(fixtures, jest) {
       backend.tableQueues = new Map();
       backend.rpcQueue = [];
     },
-    prepare(name) {
+    prepare(name, options) {
       backend.calls.from.mockClear();
       backend.calls.rpc.mockClear();
       backend.calls.queries = [];
       backend.calls.rpcCalls = [];
-      backend.prepare(name);
+      backend.prepare(name, options);
     },
     failNext(table, message, code) {
       backend.failNext(table, message, code);
+    },
+    failNextRpc(name, message, code) {
+      backend.failNextRpc(name, message, code);
     },
     clear() {},
   };
