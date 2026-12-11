@@ -182,17 +182,20 @@ for teams and players. Signed-in users can save or remove items from their
 detail pages; the Profile page lists their saved teams and players.
 
 ## Testing Scripts
+
+Using these scripts and test suites, CSPN's repository reached 89.17% branch coverage on 12/11/2026.
+
 ### General Testing
 
 Run `npm run test` to run all test suites across all the systems of the CSPN project.
 
 ### Frontend-layer Testing
 
-Run `npm run test:dom` to run a test on frontend components.
+Run `npm run test:dom` to run a test suite on frontend components.
 
 ### Data-layer Testing
 
-Run `npm run test:data` to run a test on the data-layer functionality.
+Run `npm run test:data` to run a test suite on the data-layer functionality.
 
 Run `npm run test:data:compare` to compare the shared in-memory and Jest mock
 suites. The latest run took **1,991.17 ms** with PGlite and **23.32 ms** with
@@ -202,11 +205,15 @@ and Jest startup.
 
 ### Authentication Testing
 
-Run `npm run test:auth` to run a test on the project's authentication systems.
+Run `npm run test:auth` to run a test suite on the project's authentication systems.
 
 ### Aggregator Testing
 
-Run `npm run test:mlb` to run a test on the project's data aggregation systems.
+Run `npm run test:mlb` to run a test suite on the project's data aggregation systems.
+
+### Server System Testing
+
+Run `npm run test:server` to run a test suite on the project's server system.
 
 ## CI/CD
 
@@ -215,7 +222,7 @@ The deployed version of CSPN can be accessed at: https://red-coast-0e350f51e.3.a
 Use Node.js 24 to match the CI environment. 
 
 To ensure code quality matches the standards of the CI pipeline, run `npm ci`, `npm run lint` and
-`npm test` before pushing. Alternatively, the script `npm run gauntlet` would run the same steps in one command.
+`npm test` before pushing. Alternatively, the script `npm run gauntlet` would run the same steps in one command, revealing any flaws that would interrupt CI/CD deployment.
 
 ## Styling and Formatting
 
