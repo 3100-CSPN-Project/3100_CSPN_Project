@@ -1,4 +1,4 @@
-import { test, beforeEach, afterEach, beforeAll, expect } from '@jest/globals';
+import { test, beforeAll, expect } from '@jest/globals';
 import { Preview } from '../../lib/mlbPreviews';
 import GamePreviewRow from '../../components/GamePreviewRow';
 import { render, screen } from '@testing-library/react';
@@ -9,16 +9,7 @@ let upcomingData: Preview[];
 let pastData: Preview[];
 let badData: Preview[];
 
-//ensuring that the function returns the same amount of cards as the
-//amount of Preview objects passed in.
-
-beforeEach(() => {});
-
-afterEach(() => {});
-
 beforeAll(() => {
-  //liveData = [{},{},{}];
-
   upcomingData = [
     {
       game_pk: 12345,
@@ -61,12 +52,45 @@ beforeAll(() => {
     },
   ];
 
-  //pastData = [{}, {}, {}];
+  liveData = [
+    {
+      game_pk: 22345,
+      status_abstract: 'In Progress',
+      official_date: '2026-04-01',
+      home_team: { team_id: 137, team_name: 'Giants' },
+      away_team: { team_id: 119, team_name: 'Dodgers' },
+      home_score: 3,
+      away_score: 2,
+      linescore: {
+        inningState: 'Top',
+        currentInningOrdinal: '7th',
+      },
+    },
+  ];
 
-  //badData = [{}, {}, {}];
+  pastData = [
+    {
+      game_pk: 32345,
+      status_abstract: 'Final',
+      official_date: '2026-03-31',
+      home_team: { team_id: 137, team_name: 'Giants' },
+      away_team: { team_id: 119, team_name: 'Dodgers' },
+      home_score: 2,
+      away_score: 4,
+    },
+  ];
+
+  badData = [
+    {
+      game_pk: 42345,
+      status_abstract: 'Delayed',
+      official_date: '2026-04-01',
+      home_team: { team_id: 137, team_name: 'Giants' },
+      away_team: { team_id: 119, team_name: 'Dodgers' },
+    },
+  ];
 });
 
-//todo: complete the rest of the tests, taking into consideration global changes.
 test('Upcoming games are properly rendered into a Row', () => {
   render(
     <MemoryRouter>
@@ -78,4 +102,55 @@ test('Upcoming games are properly rendered into a Row', () => {
 
   const links = screen.getAllByRole('link');
   expect(links).toHaveLength(3);
+});
+
+test('Live games are rendered into a Row', () => {
+  render(
+    <MemoryRouter>
+      <GamePreviewRow previews={liveData} />
+    </MemoryRouter>,
+  );
+
+  expect(
+    screen.getByRole('heading', { name: 'Live Games' }),
+  ).toBeInTheDocument();
+  expect(screen.getByText('3 - 2')).toBeInTheDocument();
+  expect(screen.getByText('TOP 7TH')).toBeInTheDocument();
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/games/22345');
+});
+
+test('Final games are rendered into a Row', () => {
+  render(
+    <MemoryRouter>
+      <GamePreviewRow previews={pastData} />
+    </MemoryRouter>,
+  );
+
+  expect(
+    screen.getByRole('heading', { name: 'Past Games' }),
+  ).toBeInTheDocument();
+  expect(screen.getByText('2 - 4')).toBeInTheDocument();
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/games/32345');
+});
+
+test('An empty preview list renders no heading or cards', () => {
+  render(
+    <MemoryRouter>
+      <GamePreviewRow previews={[]} />
+    </MemoryRouter>,
+  );
+
+  expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  expect(screen.queryAllByRole('link')).toHaveLength(0);
+});
+
+test('An unsupported game status renders no heading or cards', () => {
+  render(
+    <MemoryRouter>
+      <GamePreviewRow previews={badData} />
+    </MemoryRouter>,
+  );
+
+  expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  expect(screen.queryAllByRole('link')).toHaveLength(0);
 });
