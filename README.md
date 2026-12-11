@@ -1,66 +1,17 @@
 # 3100_CSPN_Project
+[![Current CI Testing Status](https://github.com/3100-CSPN-Project/3100_CSPN_Project/actions/workflows/ci-testing.yml/badge.svg?branch=main)](https://github.com/3100-CSPN-Project/3100_CSPN_Project/actions/workflows/ci-testing.yml)
 
-## Live app hosted at:
+## Local Development & Feature Setup
+There are five major steps to setting up all major project features for local development:
+1. Setting up the environment variables in a `.env` file.
+2. Running the `create_mlb_tables.sql` Supabase migration
+3. Running the `add_image_columns.sql` Supabase migration
+4. Running the `add_player_search.sql` Supabase migration
+5. Running the `create_user_favorites.sql` Supabase migration
 
-https://red-coast-0e350f51e.3.azurestaticapps.net
+The following sections go further in depth on the uses of the `.env` file and the needed supabase migrations.
 
-## Styles to follow:
-
-Prettier for formatting https://prettier.io/docs/configuration
-ESLint for code quality https://eslint.org/docs/latest/use/
-
-## Setup
-
-Use Node.js 24, matching CI. Run `npm ci`, then run `npm run lint` and
-`npm test` before pushing.
-
-## Custom CSPN auth demo
-
-Set `VITE_CSPN_AUTH=true` locally to test CSPN's username/password accounts.
-With the flag unset, the app uses the existing Supabase accounts, favorites,
-and settings. Demo accounts have a separate profile backed by `/api/me`.
-The Express routes in `server/backend.js` call the three functions from
-`server/auth.js`:
-
-| Request            | What it does                                                                                                                                                                            |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/signup` | Accepts `{ username, pwd }`, creates a bcrypt salt and password hash, inserts the username and hash into SQLite, and returns a JWT with status `201`. Duplicate usernames return `409`. |
-| `POST /api/login`  | Looks up the stored hash and calls `bcrypt.compare`. Returns a signed JWT with `200` or rejects incorrect credentials with `401`.                                                       |
-| `GET /api/me`      | Uses `authenticateUser` to verify the `Authorization: Bearer <token>` header. Returns the account ID and username, or `401` if authentication fails.                                    |
-
-The browser keeps the JWT in `sessionStorage` for the current tab and sends it
-when loading Profile. The server signs tokens with `TOKEN_SECRET` and expires
-them after one hour. Log out clears the browser's token. The local database
-`.auth-data/users.sqlite` is created on first launch and keeps accounts across
-server restarts. Create a new username and password for the demo.
-
-### Run locally
-
-1. Keep your existing `VITE_SUPABASE_*` values in `.env` for sports data.
-   Generate a signing secret with this command:
-
-   ```sh
-   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-   ```
-
-   Add `VITE_CSPN_AUTH=true` and `TOKEN_SECRET=<paste the generated value here>`
-   to `.env` on separate lines. Keep the secret and SQLite database out of Git.
-   Use the same secret across restarts.
-
-2. Run `npm run dev:api` in one terminal and `npm run dev` in another. Vite
-   forwards `/api` requests to the backend at `127.0.0.1:3001` by default.
-3. Open `/auth` on the Vite URL and choose **Sign Up**. Use a username of
-   3–32 letters, digits, dots, underscores, or hyphens and a password of at
-   least 8 characters. Signup signs you in and opens Profile. Log out and test
-   signing back in. `npm run test:auth` runs the API tests.
-
-For a built demo, run `npm run build` with the flag set, then `npm start` to
-serve both the app and API. The Azure Static Web Apps workflow leaves the
-flag unset and serves the existing account flow. Turning on custom auth for
-the live app requires hosting the Node backend and moving the existing
-favorites and settings to the new account system.
-
-## Supabase
+### Frontend & Supabase Setup
 
 This repository uses React, Vite, and TypeScript. Run `npm run dev` to start
 the frontend. Create a local `.env` file, then set the Vite-prefixed Supabase
@@ -88,15 +39,7 @@ Run `npm run typecheck` to verify the TypeScript connection layer. Do not put a
 Supabase secret/service-role key in client-facing code; add a separate
 server-only client if privileged operations are needed.
 
-## Data-layer test timing
-
-Run `npm run test:data:compare` to compare the shared in-memory and Jest mock
-suites. The latest run took **1,991.17 ms** with PGlite and **23.32 ms** with
-Jest mocks (about **85× faster** for mocks). The timing includes PGlite startup,
-migrations, fixture resets, and contract tests; it excludes the TypeScript build
-and Jest startup.
-
-## MLB 2026 importer
+### MLB Data Importing
 
 The server-side importer loads 2026 regular-season games and postseason games
 (`F`, `D`, `L`, and `W`). It stores schedules and finalized team/player box
@@ -170,7 +113,7 @@ pitch-level responses should use a separate parser and tables because they
 have a different grain: one row per pitch rather than one row per game or
 player-game.
 
-## Team logos and player headshots
+### Image Data with Cloudinary
 
 Images are uploaded to Cloudinary once and the delivery URL is stored on the
 Supabase row, so the frontend shows images without any Cloudinary credentials.
@@ -217,7 +160,7 @@ so Cloudinary optimizes and resizes on delivery:
 
 `src/pages/TeamListPage.tsx` uses both.
 
-## Player name search and stats joins
+### Player Name Search and Stats Joins Setup
 
 Apply `supabase/migrations/20261027000000_add_player_search.sql` after the MLB
 tables and image columns migrations. It keeps player names in `mlb_players`,
@@ -231,17 +174,116 @@ query. It joins `mlb_players.player_id` to
 `mlb_game_player_stats.player_id`, so the player name is never copied into
 each stats row.
 
-## User favorites
+### User Favorites Setup
 
 Apply `supabase/migrations/20261202000000_create_user_favorites.sql` after
 the MLB tables have been created. It adds private, account-scoped favorites
 for teams and players. Signed-in users can save or remove items from their
 detail pages; the Profile page lists their saved teams and players.
 
-## For IDE setup:
+## Testing Scripts
+### General Testing
 
-Install Prettier https://prettier.io/docs/install and ESLint https://eslint.org/docs/latest/use/getting-started
+Run `npm run test` to run all test suites across all the systems of the CSPN project.
 
-## UI Prototype / Figma Link
+### Frontend-layer Testing
 
+Run `npm run test:dom` to run a test on frontend components.
+
+### Data-layer Testing
+
+Run `npm run test:data` to run a test on the data-layer functionality.
+
+Run `npm run test:data:compare` to compare the shared in-memory and Jest mock
+suites. The latest run took **1,991.17 ms** with PGlite and **23.32 ms** with
+Jest mocks (about **85× faster** for mocks). The timing includes PGlite startup,
+migrations, fixture resets, and contract tests; it excludes the TypeScript build
+and Jest startup.
+
+### Authentication Testing
+
+Run `npm run test:auth` to run a test on the project's authentication systems.
+
+### Aggregator Testing
+
+Run `npm run test:mlb` to run a test on the project's data aggregation systems.
+
+## CI/CD
+
+The deployed version of CSPN can be accessed at: https://red-coast-0e350f51e.3.azurestaticapps.net
+
+Use Node.js 24 to match the CI environment. 
+
+To ensure code quality matches the standards of the CI pipeline, run `npm ci`, `npm run lint` and
+`npm test` before pushing. Alternatively, the script `npm run gauntlet` would run the same steps in one command.
+
+## Styling and Formatting
+
+Prettier is used for formatting: https://prettier.io/docs/configuration
+Install Prettier here: https://prettier.io/docs/install
+
+ESLint is used for code quality: https://eslint.org/docs/latest/use/
+Install ESLint here: https://eslint.org/docs/latest/use/getting-started
+
+Run `npm run qualitycheck` to run both formatting and code quality checks.
+
+Run `npm run format` to run prettier formatting checks.
+
+Run `npm run format:fix` to run prettier formatting overwrites.
+
+Run `npm run lint` to run ESLint code quality checks.
+
+Run `npm run lint:fix` to run ESLint code quality overwrites.
+
+## More on the Custom CSPN auth (+ demo)
+
+Set `VITE_CSPN_AUTH=true` locally to test CSPN's username/password accounts.
+With the flag unset, the app uses the existing Supabase accounts, favorites,
+and settings. Demo accounts have a separate profile backed by `/api/me`.
+The Express routes in `server/backend.js` call the three functions from
+`server/auth.js`:
+
+| Request            | What it does                                                                                                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/signup` | Accepts `{ username, pwd }`, creates a bcrypt salt and password hash, inserts the username and hash into SQLite, and returns a JWT with status `201`. Duplicate usernames return `409`. |
+| `POST /api/login`  | Looks up the stored hash and calls `bcrypt.compare`. Returns a signed JWT with `200` or rejects incorrect credentials with `401`.                                                       |
+| `GET /api/me`      | Uses `authenticateUser` to verify the `Authorization: Bearer <token>` header. Returns the account ID and username, or `401` if authentication fails.                                    |
+
+The browser keeps the JWT in `sessionStorage` for the current tab and sends it
+when loading Profile. The server signs tokens with `TOKEN_SECRET` and expires
+them after one hour. Log out clears the browser's token. The local database
+`.auth-data/users.sqlite` is created on first launch and keeps accounts across
+server restarts. Create a new username and password for the demo.
+
+### Run locally
+
+1. Keep your existing `VITE_SUPABASE_*` values in `.env` for sports data.
+   Generate a signing secret with this command:
+
+   ```sh
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
+   Add `VITE_CSPN_AUTH=true` and `TOKEN_SECRET=<paste the generated value here>`
+   to `.env` on separate lines. Keep the secret and SQLite database out of Git.
+   Use the same secret across restarts.
+
+2. Run `npm run dev:api` in one terminal and `npm run dev` in another. Vite
+   forwards `/api` requests to the backend at `127.0.0.1:3001` by default.
+3. Open `/auth` on the Vite URL and choose **Sign Up**. Use a username of
+   3–32 letters, digits, dots, underscores, or hyphens and a password of at
+   least 8 characters. Signup signs you in and opens Profile. Log out and test
+   signing back in. `npm run test:auth` runs the API tests.
+
+For a built demo, run `npm run build` with the flag set, then `npm start` to
+serve both the app and API. The Azure Static Web Apps workflow leaves the
+flag unset and serves the existing account flow. Turning on custom auth for
+the live app requires hosting the Node backend and moving the existing
+favorites and settings to the new account system.
+
+## Documentation:
+### UI Prototype / Figma
 https://www.figma.com/design/f7ZhdeWsFpY5vW2Xm0LFuE/CSPN-Prototype?node-id=0-1&t=IHOb7gwBKmcrmydc-1
+
+### Technical Specification Document
+https://docs.google.com/document/d/11gUEr9FYed-JIKgcaY4DwRXO6rs4VAkP07LJtVv6SCs/edit?usp=sharing
