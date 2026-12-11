@@ -11,6 +11,10 @@ import { createFixtures, SEASON } from './fixtures.mjs';
 import { createInMemorySupabase } from './in-memory-supabase.mjs';
 import { createMockSupabase } from './mock-supabase.mjs';
 import * as dataStore from '../../../scripts/mlb/dataStore.mjs';
+import {
+  buildPlayerStatSplitRows,
+  sumStatGroup,
+} from '../../../.test-build/scripts/mlb/aggregator.mjs';
 
 const getSupabaseClient = jest.fn();
 await jest.unstable_mockModule(
@@ -32,6 +36,187 @@ const [games, previews, comments, teams, players, stats, images] =
   ]);
 
 const suiteTimings = {};
+
+describe('MLB stat aggregation edge cases', () => {
+  it('skips malformed values and derives rates only with valid denominators', () => {
+    const batting = sumStatGroup(
+      [
+        {
+          batting_stats: {
+            atBats: 3,
+            hits: 1,
+            doubles: 0,
+            triples: 0,
+            homeRuns: 0,
+            baseOnBalls: 0,
+            hitByPitch: 0,
+            sacFlies: 0,
+            runs: 'invalid',
+            totalBases: '',
+            stolenBases: 0,
+            caughtStealing: 0,
+            gameScore: 9,
+            position: 2,
+            battingOrder: 3,
+            rank: 1,
+          },
+        },
+        { batting_stats: null },
+        { batting_stats: [] },
+      ],
+      'batting_stats',
+    );
+
+    expect(batting).toMatchObject({
+      atBats: 3,
+      hits: 1,
+      totalBases: 1,
+      avg: 0.333,
+      obp: 0.333,
+      slg: 0.333,
+      ops: 0.666,
+    });
+    expect(batting).not.toHaveProperty('runs');
+    expect(batting).not.toHaveProperty('gameScore');
+    expect(batting).not.toHaveProperty('stolenBasePercentage');
+
+    const noAtBats = sumStatGroup(
+      [{ batting_stats: { hits: 2, stolenBases: 0, caughtStealing: 0 } }],
+      'batting_stats',
+    );
+    expect(noAtBats).not.toHaveProperty('avg');
+    expect(noAtBats).not.toHaveProperty('ops');
+    expect(noAtBats).not.toHaveProperty('stolenBasePercentage');
+  });
+
+  it('parses innings notation and guards pitching and fielding rate denominators', () => {
+    const pitching = sumStatGroup(
+      [
+        {
+          pitching_stats: {
+            inningsPitched: '0.0',
+            earnedRuns: 1,
+            hits: 1,
+            baseOnBalls: 1,
+            numberOfPitches: 0,
+            strikes: 0,
+            groundOuts: 4,
+            airOuts: 0,
+          },
+        },
+        { pitching_stats: { inningsPitched: 'invalid' } },
+        { pitching_stats: { inningsPitched: null } },
+        { pitching_stats: { inningsPitched: undefined } },
+      ],
+      'pitching_stats',
+    );
+    expect(pitching).toMatchObject({ inningsPitched: '0.0' });
+    expect(pitching).not.toHaveProperty('era');
+    expect(pitching).not.toHaveProperty('whip');
+    expect(pitching).not.toHaveProperty('strikePercentage');
+    expect(pitching).not.toHaveProperty('groundOutsToAirouts');
+
+    const nonStandardInnings = sumStatGroup(
+      [
+        {
+          pitching_stats: {
+            inningsPitched: '1.5',
+            earnedRuns: 1,
+            hits: 3,
+            baseOnBalls: 1,
+            numberOfPitches: 20,
+            strikes: 12,
+            groundOuts: 4,
+            airOuts: 2,
+          },
+        },
+        { pitching_stats: { inningsPitched: 'bad.value' } },
+      ],
+      'pitching_stats',
+    );
+    expect(nonStandardInnings).toMatchObject({
+      inningsPitched: '1.2',
+      era: 5.4,
+      whip: 7.2,
+      strikePercentage: 0.6,
+      pitchesPerInning: 12,
+      groundOutsToAirouts: 2,
+    });
+
+    const fielding = sumStatGroup(
+      [
+        {
+          fielding_stats: {
+            putOuts: 2,
+            assists: 3,
+            errors: 1,
+            chances: null,
+          },
+        },
+      ],
+      'fielding_stats',
+    );
+    expect(fielding.fielding).toBe(0.833);
+    expect(
+      sumStatGroup(
+        [
+          {
+            fielding_stats: {
+              putOuts: 0,
+              assists: 0,
+              errors: 0,
+              chances: 0,
+            },
+          },
+        ],
+        'fielding_stats',
+      ),
+    ).not.toHaveProperty('fielding');
+  });
+
+  it('filters invalid games and preserves the requested game type', () => {
+    const game = {
+      season: String(SEASON),
+      official_date: `${SEASON}-04-01T20:00:00Z`,
+      game_type: 'P',
+      is_final: true,
+    };
+    const base = {
+      game_pk: '101',
+      player_id: '42',
+      team_id: '14',
+      game,
+      batting_stats: { atBats: 1, hits: 1 },
+    };
+    const rows = buildPlayerStatSplitRows(
+      [
+        base,
+        { ...base, game_pk: 0 },
+        { ...base, game_pk: 'bad-id' },
+        { ...base, game_pk: 102, official_date: 'bad-date' },
+        { ...base, game_pk: 103, game: { ...game, season: SEASON - 1 } },
+        { ...base, game_pk: 104, game: { ...game, is_final: false } },
+        { ...base, game_pk: 105, game: { ...game, game_type: 'R' } },
+        { ...base, game_pk: 106, player_id: null },
+      ],
+      SEASON,
+      undefined,
+      { gameType: 'P' },
+    );
+    const season = rows.find((row) => row.split_value === 'season');
+
+    expect(rows).toHaveLength(4);
+    expect(season).toMatchObject({
+      game_type: 'P',
+      player_id: 42,
+      games: 1,
+      source_game_pks: [101],
+      team_ids: [14],
+    });
+    expect(Number.isFinite(Date.parse(season.calculated_at))).toBe(true);
+  });
+});
+
 const backendTypes = [
   {
     name: 'in-memory Supabase database',
@@ -117,6 +302,22 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
     });
   });
 
+  it('returns empty box-score arrays when Supabase returns null data', async () => {
+    if (backend.database) {
+      const fixtures = createFixtures();
+      fixtures.mlb_game_team_stats = [];
+      fixtures.mlb_game_player_stats = [];
+      await backend.reset?.(fixtures);
+    } else {
+      backend.prepare('game.boxscore.empty');
+    }
+
+    const boxScore = await games.getMlbGameBoxScore('1001');
+
+    expect(boxScore.teams).toEqual([]);
+    expect(boxScore.players).toEqual([]);
+  });
+
   it('finds the next scheduled game for a team', async () => {
     backend.prepare('game.next');
 
@@ -128,6 +329,32 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
       awayTeamName: 'Red Sox',
     });
     expect(nextGame.officialDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('uses the current season when finding the next team game', async () => {
+    backend.prepare('game.next');
+
+    const nextGame = await games.getMlbNextGameForTeam(147);
+
+    expect(nextGame?.gamePk).toBe(2001);
+    expectMockOperation(backend, 'mlb_games', 'eq', [
+      'season',
+      new Date().getUTCFullYear(),
+    ]);
+  });
+
+  it('reports errors from the next-game and player box-score queries', async () => {
+    backend.prepare('game.next');
+    backend.failNext('mlb_games', 'schedule unavailable');
+    await expect(games.getMlbNextGameForTeam(147, SEASON)).rejects.toThrow(
+      'Could not read the next game for team 147: schedule unavailable',
+    );
+
+    backend.prepare('game.boxscore');
+    backend.failNext('mlb_game_player_stats', 'player stats unavailable');
+    await expect(games.getMlbGameBoxScore('1001')).rejects.toThrow(
+      'Could not read player stats for game 1001: player stats unavailable',
+    );
   });
 
   it('reads upcoming, past, and live game preview models', async () => {
@@ -353,6 +580,48 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
     ]);
   });
 
+  it('reports ingest-run and image-sync read/write errors', async () => {
+    backend.prepare('persistence.ingest-run');
+    backend.failNext('mlb_ingest_runs', 'insert unavailable');
+    await expect(
+      dataStore.startIngestRun(backend.client, SEASON, 'sync'),
+    ).rejects.toThrow('Unable to start ingest run: insert unavailable');
+
+    backend.prepare('persistence.ingest-run');
+    const runId = await dataStore.startIngestRun(
+      backend.client,
+      SEASON,
+      'sync',
+    );
+    backend.failNext('mlb_ingest_runs', 'update unavailable');
+    await expect(
+      dataStore.updateIngestRun(backend.client, runId, { status: 'completed' }),
+    ).rejects.toThrow(
+      `Unable to update ingest run ${runId}: update unavailable`,
+    );
+
+    const target = {
+      table: 'mlb_teams',
+      idColumn: 'team_id',
+      urlColumn: 'logo_url',
+      publicIdColumn: 'logo_public_id',
+    };
+    backend.prepare('images.sync');
+    backend.failNext('mlb_teams', 'image IDs unavailable');
+    await expect(
+      dataStore.fetchPendingImageIds(backend.client, target),
+    ).rejects.toThrow('Could not read mlb_teams: image IDs unavailable');
+
+    backend.prepare('images.sync');
+    backend.failNext('mlb_teams', 'image update unavailable');
+    await expect(
+      dataStore.saveUploadedImage(backend.client, target, 111, {
+        secure_url: 'https://cdn.example.test/teams/111.svg',
+        public_id: '111',
+      }),
+    ).rejects.toThrow('image update unavailable');
+  });
+
   it('finds pending image models and saves Cloudinary delivery data', async () => {
     backend.prepare('images.sync');
     const target = {
@@ -400,6 +669,41 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
     expect(records.get(147)).toEqual({ wins: 1, losses: 1, ties: 1 });
     expect(records.get(111)).toEqual({ wins: 1, losses: 1, ties: 0 });
     expect(records.get(141)).toEqual({ wins: 0, losses: 0, ties: 1 });
+  });
+
+  it('skips games with missing scores and counts an away-team win', async () => {
+    const fixtures = createFixtures();
+    fixtures.mlb_games = fixtures.mlb_games.slice(0, 2);
+    fixtures.mlb_games[0].home_score = null;
+    fixtures.mlb_games[1].home_score = 2;
+    fixtures.mlb_games[1].away_score = 4;
+    await backend.reset?.(fixtures);
+    backend.prepare('teams.records');
+
+    const { records } = await teams.getMlbTeamSeasonRecords();
+
+    expect(records.get(147)).toEqual({ wins: 1, losses: 0, ties: 0 });
+    expect(records.get(111)).toEqual({ wins: 0, losses: 1, ties: 0 });
+  });
+
+  it('ignores non-numeric scores returned by the database', async () => {
+    if (backend.database) return;
+    backend.prepare('teams.records.invalid-score');
+
+    const { records } = await teams.getMlbTeamSeasonRecords();
+
+    expect(records.get(147)).toEqual({ wins: 0, losses: 0, ties: 0 });
+    expect(records.get(111)).toEqual({ wins: 0, losses: 0, ties: 0 });
+  });
+
+  it('returns no records when the team list is null', async () => {
+    if (backend.database) return;
+    backend.prepare('teams.records.null-teams');
+
+    const { season, records } = await teams.getMlbTeamSeasonRecords();
+
+    expect(season).toBe(SEASON);
+    expect(records.size).toBe(0);
   });
 
   it('builds a team page with standings, roster splits, and recent games', async () => {
@@ -465,6 +769,114 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
     const page = await teams.getMlbTeamPageData(147);
 
     expect(page?.standing).toBe('1st in Division 999');
+  });
+
+  it('uses the National League label when league data has no division', async () => {
+    const fixtures = createFixtures();
+    fixtures.mlb_games = [];
+    fixtures.mlb_game_player_stats = [];
+    fixtures.mlb_game_team_stats = [];
+    fixtures.game_comments = [];
+    fixtures.mlb_teams.find((team) => team.team_id === 147).division_id = null;
+    fixtures.mlb_teams.find((team) => team.team_id === 147).league_id = 104;
+    await backend.reset?.(fixtures);
+    backend.prepare('teams.page');
+
+    const page = await teams.getMlbTeamPageData(147);
+
+    expect(page?.standing).toBe('1st in National League');
+  });
+
+  it('uses empty collections when team page queries return null data', async () => {
+    if (backend.database) return;
+    backend.prepare('teams.page.empty-lists');
+
+    const page = await teams.getMlbTeamPageData(147);
+
+    expect(page).toMatchObject({
+      team: { teamId: 147, name: 'Yankees' },
+      wins: 0,
+      losses: 0,
+      ties: 0,
+      standing: '1st in AL East',
+      positionPlayers: [],
+      pitchers: [],
+      recentGames: [],
+    });
+  });
+
+  it('returns empty team results when there are no teams or completed games', async () => {
+    const fixtures = createFixtures();
+    fixtures.mlb_teams = [];
+    fixtures.mlb_players = [];
+    fixtures.mlb_games = [];
+    fixtures.mlb_game_team_stats = [];
+    fixtures.mlb_game_player_stats = [];
+    fixtures.game_comments = [];
+    await backend.reset?.(fixtures);
+    backend.prepare('empty.results');
+
+    await expect(teams.getMlbTeamPageData(147)).resolves.toBeNull();
+
+    backend.prepare('empty.results');
+    const { season, records } = await teams.getMlbTeamSeasonRecords();
+    expect(season).toBeNull();
+    expect(records.size).toBe(0);
+  });
+
+  it('uses third, fourth, and teen ordinals in team standings', async () => {
+    backend.prepare('teams.page', { teamId: 141 });
+    const thirdPlace = await teams.getMlbTeamPageData(141);
+    expect(thirdPlace?.standing).toBe('3rd in AL East');
+
+    const fourTeamFixtures = createFixtures();
+    fourTeamFixtures.mlb_games = [];
+    fourTeamFixtures.mlb_game_player_stats = [];
+    fourTeamFixtures.mlb_game_team_stats = [];
+    fourTeamFixtures.game_comments = [];
+    fourTeamFixtures.mlb_teams.find((team) => team.team_id === 147).name =
+      'Zzz Yankees';
+    fourTeamFixtures.mlb_teams.push({
+      team_id: 143,
+      name: 'Boston Braves',
+      team_name: 'Braves',
+      abbreviation: 'BB',
+      league_id: 103,
+      division_id: 201,
+      logo_url: null,
+    });
+    await backend.reset?.(fourTeamFixtures);
+    backend.prepare('teams.page');
+    const fourthPlace = await teams.getMlbTeamPageData(147);
+    expect(fourthPlace?.standing).toBe('4th in AL East');
+
+    const thirteenTeamFixtures = createFixtures();
+    thirteenTeamFixtures.mlb_games = [];
+    thirteenTeamFixtures.mlb_game_player_stats = [];
+    thirteenTeamFixtures.mlb_game_team_stats = [];
+    thirteenTeamFixtures.game_comments = [];
+    for (const team of thirteenTeamFixtures.mlb_teams) {
+      team.division_id = 999;
+    }
+    const target = thirteenTeamFixtures.mlb_teams.find(
+      (team) => team.team_id === 147,
+    );
+    target.name = 'Zzz Yankees';
+    for (let index = 0; index < 10; index += 1) {
+      thirteenTeamFixtures.mlb_teams.push({
+        team_id: 1000 + index,
+        name: `A Club ${String(index).padStart(2, '0')}`,
+        team_name: `Club ${index}`,
+        abbreviation: `C${index}`,
+        league_id: 103,
+        division_id: 999,
+        logo_url: null,
+      });
+    }
+    await backend.reset?.(thirteenTeamFixtures);
+    backend.prepare('teams.page');
+    const thirteenthPlace = await teams.getMlbTeamPageData(147);
+    expect(thirteenthPlace?.standing).toBe('13th in Division 999');
   });
 
   it('uses the latest roster position and separates pitchers by position or innings', async () => {
@@ -592,6 +1004,99 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
     expect(emptySearch).toEqual([]);
   });
 
+  it('maps optional player fields and deduplicates multiple teammate candidates', async () => {
+    const fixtures = createFixtures();
+    const sparsePlayer = fixtures.mlb_players.find(
+      (player) => player.player_id === 503,
+    );
+    Object.assign(sparsePlayer, {
+      first_name: null,
+      last_name: null,
+      primary_position: null,
+      bat_side: null,
+      throw_hand: null,
+      image_url: null,
+    });
+    const pitcherGame = fixtures.mlb_game_player_stats.find(
+      (row) => row.player_id === 502,
+    );
+    fixtures.mlb_game_player_stats.push(
+      { ...pitcherGame, game_pk: 1002, side: 'away' },
+      { ...pitcherGame, player_id: 503, position_abbreviation: 'C' },
+    );
+    await backend.reset?.(fixtures);
+    backend.prepare('players.edge');
+
+    const directory = await players.getMlbPlayers(10);
+    const sparseResult = directory.find((player) => player.playerId === 503);
+    const search = await players.searchMlbPlayers('Aaron');
+    const teammates = await players.getRandomMlbTeammates(147, 501, SEASON, 3);
+
+    expect(sparseResult).toMatchObject({
+      firstName: null,
+      lastName: null,
+      primaryPosition: null,
+      batSide: null,
+      throwHand: null,
+      imageUrl: null,
+    });
+    if (backend.database) {
+      expect(search[0].rank).toBeGreaterThan(0);
+    } else {
+      expect(search[0].rank).toBe(0);
+    }
+    expect(teammates.map((player) => player.playerId).sort()).toEqual([
+      502, 503,
+    ]);
+  });
+
+  it('returns no random teammates when no player game rows exist', async () => {
+    const fixtures = createFixtures();
+    fixtures.mlb_game_player_stats = [];
+    await backend.reset?.(fixtures);
+    backend.prepare('empty.results');
+
+    await expect(
+      players.getRandomMlbTeammates(147, 501, SEASON),
+    ).resolves.toEqual([]);
+  });
+
+  it('propagates player, search, and teammate lookup errors', async () => {
+    backend.prepare('players.operations');
+    backend.failNext('mlb_players', 'Player lookup unavailable');
+    await expect(players.getMlbPlayer(501)).rejects.toThrow(
+      'Could not read MLB player 501: Player lookup unavailable',
+    );
+
+    backend.prepare('players.operations');
+    backend.failNext('mlb_players', 'Player directory unavailable');
+    await expect(players.getMlbPlayers()).rejects.toThrow(
+      'Could not read MLB players: Player directory unavailable',
+    );
+
+    backend.prepare('players.operations');
+    backend.failNextRpc('search_mlb_players', 'Player search unavailable');
+    await expect(players.searchMlbPlayers('Aaron')).rejects.toThrow(
+      'Could not search MLB players: Player search unavailable',
+    );
+
+    backend.prepare('players.operations');
+    backend.failNext('mlb_game_player_stats', 'Teammate stats unavailable');
+    await expect(
+      players.getRandomMlbTeammates(147, 501, SEASON),
+    ).rejects.toThrow(
+      'Could not read teammates for team 147: Teammate stats unavailable',
+    );
+
+    backend.prepare('players.operations');
+    backend.failNext('mlb_players', 'Teammate profiles unavailable');
+    await expect(
+      players.getRandomMlbTeammates(147, 501, SEASON),
+    ).rejects.toThrow(
+      'Could not read teammate profiles: Teammate profiles unavailable',
+    );
+  });
+
   it('builds player season splits and a profile game log', async () => {
     backend.prepare('stats.operations');
 
@@ -605,6 +1110,20 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
       playerId: 501,
     });
     const profile = await stats.getMlbPlayerProfileStats(501, SEASON);
+    const last14Split = await stats.getMlbPlayerStats({
+      season: SEASON,
+      split: 'last14',
+      playerId: 501,
+    });
+    const monthSplit = await stats.getMlbPlayerStats({
+      season: SEASON,
+      split: { type: 'month', value: `${SEASON}-04` },
+      playerId: 501,
+    });
+    const allPlayerSeasons = await stats.getMlbPlayerStats({
+      season: SEASON,
+      split: 'season',
+    });
 
     expect(defaultSplit[0]).toMatchObject({
       split_type: 'last_games',
@@ -615,6 +1134,17 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
       home_runs: 1,
     });
     expect(seasonSplit[0].split_type).toBe('season');
+    expect(last14Split[0]).toMatchObject({
+      split_type: 'last_games',
+      split_value: '14',
+    });
+    expect(monthSplit[0]).toMatchObject({
+      split_type: 'month',
+      split_value: `${SEASON}-04`,
+    });
+    expect(allPlayerSeasons.map((row) => row.player_id)).toEqual(
+      backend.database ? [501, 502] : [501],
+    );
     expect(profile.season).toMatchObject({ player_id: 501, games: 1, hits: 2 });
     expect(profile.gameLog[0]).toMatchObject({
       gamePk: 1001,
@@ -623,6 +1153,67 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
       isHome: true,
       homeScore: 5,
       awayScore: 3,
+    });
+  });
+
+  it('rejects malformed month splits and propagates stats read errors', async () => {
+    await expect(
+      stats.getMlbPlayerStats({
+        season: SEASON,
+        split: { type: 'month', value: `${SEASON}-13` },
+      }),
+    ).rejects.toThrow('Month split must use YYYY-MM format.');
+
+    backend.prepare('stats.operations');
+    backend.failNext('mlb_game_player_stats', 'player stats unavailable');
+    await expect(
+      stats.getMlbPlayerStats({ season: SEASON, playerId: 501 }),
+    ).rejects.toThrow(
+      'Unable to read MLB player game stats: player stats unavailable',
+    );
+  });
+
+  it('returns an empty player profile when there are no game rows', async () => {
+    const fixtures = createFixtures();
+    fixtures.mlb_game_player_stats = [];
+    await backend.reset?.(fixtures);
+    backend.prepare('empty.results');
+
+    await expect(stats.getMlbPlayerProfileStats(501, SEASON)).resolves.toEqual({
+      season: null,
+      splits: [],
+      gameLog: [],
+    });
+  });
+
+  it('builds an away game log and normalizes null scores and array stats', async () => {
+    const fixtures = createFixtures();
+    const game = fixtures.mlb_games.find((row) => row.game_pk === 1002);
+    game.home_score = null;
+    const batter = fixtures.mlb_game_player_stats.find(
+      (row) => row.player_id === 501,
+    );
+    fixtures.mlb_game_player_stats.push({
+      ...batter,
+      game_pk: 1002,
+      side: 'away',
+      batting_stats: [],
+      pitching_stats: null,
+    });
+    await backend.reset?.(fixtures);
+    backend.prepare('stats.profile.edge');
+
+    const profile = await stats.getMlbPlayerProfileStats(501, SEASON);
+
+    expect(profile.gameLog[0]).toMatchObject({
+      gamePk: 1002,
+      isHome: false,
+      teamName: 'Yankees',
+      opponent: 'Red Sox',
+      homeScore: null,
+      awayScore: 2,
+      battingStats: {},
+      pitchingStats: {},
     });
   });
 
@@ -645,9 +1236,39 @@ describe.each(backendTypes)('$name data-layer contract', ({ name, create }) => {
       'https://res.cloudinary.com/cspn/image/upload/f_auto,q_auto,w_128/v1/teams/147.svg',
     );
     expect(
+      images.transformedImageUrl(
+        'https://res.cloudinary.com/cspn/image/upload/v1/teams/147.svg',
+      ),
+    ).toBe(
+      'https://res.cloudinary.com/cspn/image/upload/f_auto,q_auto/v1/teams/147.svg',
+    );
+    expect(
       images.transformedImageUrl('https://images.example.test/501.jpg'),
     ).toBe('https://images.example.test/501.jpg');
     expect(images.transformedImageUrl(null)).toBeUndefined();
+  });
+
+  it('preserves null team logo league and division values', async () => {
+    const fixtures = createFixtures();
+    const team = fixtures.mlb_teams.find((row) => row.team_id === 147);
+    team.league_id = null;
+    team.division_id = null;
+    await backend.reset?.(fixtures);
+    backend.prepare('images.read');
+
+    const logos = await images.getMlbTeamLogos();
+    const yankees = logos.find((logo) => logo.teamId === 147);
+
+    expect(yankees).toMatchObject({ leagueId: null, divisionId: null });
+  });
+
+  it('reports errors while reading team logos', async () => {
+    backend.prepare('images.read');
+    backend.failNext('mlb_teams', 'logo data unavailable');
+
+    await expect(images.getMlbTeamLogos()).rejects.toThrow(
+      'Could not read mlb_teams: logo data unavailable',
+    );
   });
 
   it('returns empty or missing models for absent rows and empty queries', async () => {
