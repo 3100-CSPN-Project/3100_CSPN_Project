@@ -217,7 +217,7 @@ Run `npm run test:server` to run a test suite on the project's server system.
 
 ## CI/CD
 
-The deployed version of CSPN can be accessed at: [https://red-coast-0e350f51e.3.azurestaticapps.net](https://cspn-custom-auth-version-arawcnfugmevbdak.westus-01.azurewebsites.net/)
+The deployed version of CSPN can be accessed at: https://cspn-custom-auth-version-arawcnfugmevbdak.westus-01.azurewebsites.net/
 
 ONLY AFTER MERGING PULL REQUEST: cspn-custom-auth-version-arawcnfugmevbdak.westus-01.azurewebsites.net 
 
