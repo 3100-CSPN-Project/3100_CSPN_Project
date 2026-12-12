@@ -1,8 +1,11 @@
 # 3100_CSPN_Project
+
 [![Current CI Testing Status](https://github.com/3100-CSPN-Project/3100_CSPN_Project/actions/workflows/ci-testing.yml/badge.svg?branch=main)](https://github.com/3100-CSPN-Project/3100_CSPN_Project/actions/workflows/ci-testing.yml)
 
 ## Local Development & Feature Setup
+
 There are five major steps to setting up all major project features for local development:
+
 1. Setting up the environment variables in a `.env` file.
 2. Running the `create_mlb_tables.sql` Supabase migration
 3. Running the `add_image_columns.sql` Supabase migration
@@ -219,9 +222,9 @@ Run `npm run test:server` to run a test suite on the project's server system.
 
 The deployed version of CSPN can be accessed at: https://cspn-custom-auth-version-arawcnfugmevbdak.westus-01.azurewebsites.net/
 
-ONLY AFTER MERGING PULL REQUEST: cspn-custom-auth-version-arawcnfugmevbdak.westus-01.azurewebsites.net 
+ONLY AFTER MERGING PULL REQUEST: cspn-custom-auth-version-arawcnfugmevbdak.westus-01.azurewebsites.net
 
-Use Node.js 24 to match the CI environment. 
+Use Node.js 24 to match the CI environment.
 
 To ensure code quality matches the standards of the CI pipeline, run `npm ci`, `npm run lint` and
 `npm test` before pushing. Alternatively, the script `npm run gauntlet` would run the same steps in one command, revealing any flaws that would interrupt CI/CD deployment.
@@ -291,8 +294,11 @@ the live app requires hosting the Node backend and moving the existing
 favorites and settings to the new account system.
 
 ## Documentation:
+
 ### UI Prototype / Figma
+
 https://www.figma.com/design/f7ZhdeWsFpY5vW2Xm0LFuE/CSPN-Prototype?node-id=0-1&t=IHOb7gwBKmcrmydc-1
 
 ### Technical Specification Document
+
 https://docs.google.com/document/d/11gUEr9FYed-JIKgcaY4DwRXO6rs4VAkP07LJtVv6SCs/edit?usp=sharing

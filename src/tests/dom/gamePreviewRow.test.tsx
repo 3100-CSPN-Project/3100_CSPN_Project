@@ -1,6 +1,8 @@
 import { test, beforeAll, expect } from '@jest/globals';
 import { Preview } from '../../lib/mlbPreviews';
-import GamePreviewRow, { parseGameCards } from '../../components/GamePreviewRow';
+import GamePreviewRow, {
+  parseGameCards,
+} from '../../components/GamePreviewRow';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
