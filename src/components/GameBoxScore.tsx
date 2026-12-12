@@ -208,7 +208,7 @@ export default function GameBoxScore({
       : game.status_abstract;
 
   return (
-    <div className="game-detail">
+    <div data-testid="GameBoxScore" className="game-detail">
       <section className="game-detail-scoreboard" aria-label="Game result">
         <div className="game-detail-kicker">
           {/* Trace Macias requested hiding the internal game ID from the scoreboard. */}

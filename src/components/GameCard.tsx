@@ -8,8 +8,6 @@ import {
 } from '../lib/mlbPreviews';
 const IMG_SIZE: number = 100;
 
-//todo: use the tranformed_link() function to match the other pages
-
 export default function GameCard(props: any) {
   const { game } = props;
   let gameData = game as GamePreview;
@@ -40,7 +38,11 @@ export default function GameCard(props: any) {
     return <p>there was an error...</p>;
   }
   return (
-    <Link to={`/games/${gameData.game_pk}`} className={'game-card'}>
+    <Link
+      data-testid={'GameCard'}
+      to={`/games/${gameData.game_pk}`}
+      className={'game-card'}
+    >
       <img
         src={`https://www.mlbstatic.com/team-logos/${gameData.home_team.team_id}.svg`}
         alt={`${gameData.home_team.team_name} logo`}
