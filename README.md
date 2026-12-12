@@ -222,8 +222,6 @@ Run `npm run test:server` to run a test suite on the project's server system.
 
 The deployed version of CSPN can be accessed at: https://cspn-custom-auth-version-arawcnfugmevbdak.westus-01.azurewebsites.net/
 
-ONLY AFTER MERGING PULL REQUEST: cspn-custom-auth-version-arawcnfugmevbdak.westus-01.azurewebsites.net
-
 Use Node.js 24 to match the CI environment.
 
 To ensure code quality matches the standards of the CI pipeline, run `npm ci`, `npm run lint` and
@@ -249,11 +247,6 @@ Run `npm run lint:fix` to run ESLint code quality overwrites.
 
 ## More on the Custom CSPN auth (+ demo)
 
-Set `VITE_CSPN_AUTH=true` locally to test CSPN's username/password accounts.
-With the flag unset, the app uses the existing Supabase accounts, favorites,
-and settings. Demo accounts have a separate profile backed by `/api/me`.
-The Express routes in `server/backend.js` call the three functions from
-`server/auth.js`:
 
 | Request            | What it does                                                                                                                                                                            |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
