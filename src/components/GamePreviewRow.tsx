@@ -56,7 +56,7 @@ export default function GamePreviewRow(props: any) {
     const previewRender = parseGameCards(previewData);
     if (previewRender.previewType != undefined) {
       return (
-        <section className="league-row">
+        <section data-testid="GamePreviewRow" className="league-row">
           <h2>{previewRender.previewType}</h2>
           <div className="game-grid">{previewRender.previewData}</div>
         </section>
